@@ -1,11 +1,9 @@
-import { createClient } from '@supabase/supabase-js';
+import { supabaseAdmin, barrar } from '../../../lib/servidor';
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-);
 
 export async function GET(request) {
+  const bloqueio = await barrar(request);
+  if (bloqueio) return bloqueio;
   const { searchParams } = new URL(request.url);
   const id = searchParams.get('id');
   if (!id) return Response.json({ error: 'Parâmetro id é obrigatório.' }, { status: 400 });

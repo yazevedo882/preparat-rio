@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '../AuthProvider';
+import { apiFetch } from '../../lib/apiFetch';
 import { supabase } from '../../lib/supabaseClient';
 
 // Remove acentos e caracteres especiais do nome do arquivo para não quebrar o upload no Supabase Storage
@@ -353,7 +354,7 @@ export default function Professor() {
     try {
       const letras = q.numOpcoes === 5 ? ['A','B','C','D','E'] : ['A','B','C','D'];
       const opcoes = letras.map(l => q[`opcao${l}`]).filter(Boolean);
-      const res = await fetch('/api/classificar', {
+      const res = await apiFetch('/api/classificar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ enunciado: q.enunciado, opcoes, disciplina: q.disciplina, assunto: q.assunto }),
@@ -381,7 +382,7 @@ export default function Professor() {
           ...q,
           padrao: data.padrao || q.padrao,
           disciplina: q.disciplina?.trim() ? q.disciplina : (data.disciplina || q.disciplina),
-          assunto: q.assunto?.trim() ? q.assunto : (data.assunto || q.assunto),
+          assunto: data.assunto || q.assunto,
           dificuldade: data.dificuldade || q.dificuldade,
           dicaIA: data.justificativa,
         };
@@ -439,7 +440,7 @@ export default function Professor() {
   function acompanharJob(jobId) {
     const intervalo = setInterval(async () => {
       try {
-        const res = await fetch(`/api/extrair-status?id=${jobId}`);
+        const res = await apiFetch(`/api/extrair-status?id=${jobId}`);
         const data = await res.json();
         if (data.error) {
           clearInterval(intervalo);
@@ -525,7 +526,7 @@ export default function Professor() {
       }
 
       setEtapaExtracao('Extraindo questões com IA (pode fechar o app, continua rodando)...');
-      const res = await fetch('/api/extrair-iniciar', {
+      const res = await apiFetch('/api/extrair-iniciar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -583,7 +584,7 @@ export default function Professor() {
 
       let msgProva = '';
       try {
-        const res = await fetch('/api/vincular-prova', {
+        const res = await apiFetch('/api/vincular-prova', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ instituto: form.instituto.trim(), ano, questao_ids: [inserida.id] }),
@@ -648,7 +649,7 @@ export default function Professor() {
     for (const chave in idsPorProva) {
       const grupo = idsPorProva[chave];
       try {
-        const res = await fetch('/api/vincular-prova', {
+        const res = await apiFetch('/api/vincular-prova', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ instituto: grupo.instituto, ano: grupo.ano, questao_ids: grupo.ids }),
@@ -710,7 +711,7 @@ export default function Professor() {
         const bloco = todas.slice(i, i + TAMANHO_BLOCO);
         await Promise.all(bloco.map(async (q) => {
           try {
-            const res = await fetch('/api/classificar', {
+            const res = await apiFetch('/api/classificar', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ enunciado: q.enunciado, opcoes: q.opcoes, disciplina: q.disciplina, assunto: q.assunto }),
@@ -1199,13 +1200,13 @@ export default function Professor() {
             try {
               const letras = questaoEditando.numOpcoes === 5 ? ['A','B','C','D','E'] : ['A','B','C','D'];
               const opcoes = letras.map(l => questaoEditando[`opcao${l}`]).filter(Boolean);
-              const res = await fetch('/api/classificar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enunciado: questaoEditando.enunciado, opcoes, disciplina: questaoEditando.disciplina, assunto: questaoEditando.assunto }) });
+              const res = await apiFetch('/api/classificar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enunciado: questaoEditando.enunciado, opcoes, disciplina: questaoEditando.disciplina, assunto: questaoEditando.assunto }) });
               const data = await res.json();
               setQuestaoEditando(q => ({
                 ...q,
                 padrao: data.padrao || q.padrao,
                 disciplina: q.disciplina?.trim() ? q.disciplina : (data.disciplina || q.disciplina),
-                assunto: q.assunto?.trim() ? q.assunto : (data.assunto || q.assunto),
+                assunto: data.assunto || q.assunto,
                 dificuldade: data.dificuldade || q.dificuldade,
                 dicaIA: data.justificativa,
               }));

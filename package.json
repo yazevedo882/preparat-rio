@@ -4,7 +4,6 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "unzip -o preparatorio-atualizacao.zip && node scripts/fase1.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"

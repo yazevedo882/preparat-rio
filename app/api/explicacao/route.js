@@ -1,27 +1,38 @@
-import { createClient } from '@supabase/supabase-js';
+import { supabaseAdmin, barrar } from '../../../lib/servidor';
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-);
 
 const LETRAS = ['A', 'B', 'C', 'D', 'E'];
 
+// Baixa as imagens da questão (só as do nosso Supabase) no formato do Gemini.
+async function carregarImagens(questao) {
+  const urls = questao.imagens_urls?.length ? questao.imagens_urls : [questao.imagem_url];
+  const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/$/, '')}/storage/`;
+  const partes = [];
+  for (const url of urls.filter(u => u?.startsWith(base)).slice(0, 3)) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('imagem indisponível');
+    const mime_type = r.headers.get('content-type') || 'image/jpeg';
+    const data = Buffer.from(await r.arrayBuffer()).toString('base64');
+    partes.push({ inline_data: { mime_type, data } });
+  }
+  return partes;
+}
+
 export async function POST(request) {
+  const bloqueio = await barrar(request);
+  if (bloqueio) return bloqueio;
   try {
-    const { questao_id, enunciado, opcoes, correta, disciplina, assunto, acertou } = await request.json();
+    const { questao_id, acertou } = await request.json();
 
     if (acertou) return Response.json({ explicacao: null });
 
-    if (questao_id) {
-      const { data: questao } = await supabaseAdmin
-        .from('questoes')
-        .select('explicacao, explicacao_gerada')
-        .eq('id', questao_id)
-        .single();
-      if (questao?.explicacao) return Response.json({ explicacao: questao.explicacao });
-      if (questao?.explicacao_gerada) return Response.json({ explicacao: questao.explicacao_gerada });
+    // O texto vem do banco, nunca do navegador (evita gravar explicação falsa).
+    const { data: questao } = await supabaseAdmin.from('questoes').select('*').eq('id', questao_id).single();
+    if (!questao) return Response.json({ explicacao: null }, { status: 404 });
+    if (questao.explicacao || questao.explicacao_gerada) {
+      return Response.json({ explicacao: questao.explicacao || questao.explicacao_gerada });
     }
+    const { enunciado, opcoes, correta, disciplina, assunto } = questao;
 
     if (!process.env.GEMINI_API_KEY) {
       return Response.json({ explicacao: 'Explicação automática não configurada ainda.' });
@@ -32,7 +43,10 @@ Questão de ${disciplina} — ${assunto}:
 "${enunciado}"
 Alternativas: ${opcoes.map((o, i) => `${LETRAS[i]}) ${o}`).join(' | ')}
 A alternativa correta é ${correta}.
-Explique em até 60 palavras, em português, de forma direta e didática, por que essa é a resposta correta.`;
+Se houver imagens anexadas, use o que elas mostram. Não invente o que não der para ver.
+Explique em até 120 palavras, em português, de forma direta e didática, por que essa é a resposta correta.`;
+
+    const imagens = await carregarImagens(questao);
 
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
@@ -40,14 +54,15 @@ Explique em até 60 palavras, em português, de forma direta e didática, por qu
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 200, temperature: 0.3 },
+          contents: [{ parts: [{ text: prompt }, ...imagens] }],
+          generationConfig: { maxOutputTokens: 800, temperature: 0.3, thinkingConfig: { thinkingBudget: 0 } },
         }),
       }
     );
 
     const data = await res.json();
-    const texto = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Não foi possível gerar a explicação agora.';
+    const texto = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!texto) return Response.json({ explicacao: 'Não foi possível gerar a explicação agora.' });
 
     if (questao_id) {
       await supabaseAdmin.from('questoes').update({ explicacao_gerada: texto }).eq('id', questao_id);

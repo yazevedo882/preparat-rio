@@ -1,10 +1,6 @@
 export const maxDuration = 300;
-import { createClient } from '@supabase/supabase-js';
+import { supabaseAdmin, barrar } from '../../../lib/servidor';
 import { jsonrepair } from 'jsonrepair';
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-);
 
 const BUCKET = 'provas-temp';
 
@@ -87,6 +83,8 @@ async function apagarDoStorage(paths) {
 }
 
 export async function POST(request) {
+  const bloqueio = await barrar(request, { professor: true });
+  if (bloqueio) return bloqueio;
   let pathsParaApagar = [];
   try {
     if (!process.env.ANTHROPIC_API_KEY) {

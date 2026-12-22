@@ -1,13 +1,11 @@
-import { createClient } from '@supabase/supabase-js';
+import { supabaseAdmin, barrar } from '../../../lib/servidor';
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-);
 
 // Recebe instituto + ano (+ titulo opcional) e os ids das questões já salvas
 // Busca prova existente com esse instituto+ano, ou cria uma nova, e vincula as questões
 export async function POST(request) {
+  const bloqueio = await barrar(request, { professor: true });
+  if (bloqueio) return bloqueio;
   try {
     const { instituto, ano, titulo, questao_ids } = await request.json();
 

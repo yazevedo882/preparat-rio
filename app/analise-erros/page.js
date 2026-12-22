@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Header from '../../components/Header';
 import { useAuth } from '../AuthProvider';
+import { apiFetch } from '../../lib/apiFetch';
 import { supabase } from '../../lib/supabaseClient';
 
 const CHAVE_JOB = 'qif_job_analise_erros';
@@ -69,7 +70,7 @@ export default function AnaliseErros() {
   function acompanhar(jobId) {
     const t = setInterval(async () => {
       try {
-        const res = await fetch(`/api/extrair-status?id=${jobId}`);
+        const res = await apiFetch(`/api/extrair-status?id=${jobId}`);
         const data = await res.json();
         if (data.error || data.status === 'erro') {
           clearInterval(t); localStorage.removeItem(CHAVE_JOB);
@@ -108,7 +109,7 @@ export default function AnaliseErros() {
       if (gabarito) arquivos.push(await subir(gabarito, 'gabarito'));
       if (minhas) arquivos.push(await subir(minhas, 'minhas_respostas'));
       setEtapa('Analisando com IA (pode levar alguns minutos; pode fechar o app)...');
-      const res = await fetch('/api/analisar-erros-iniciar', {
+      const res = await apiFetch('/api/analisar-erros-iniciar', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ arquivos, gabaritoTexto, respostasTexto }),
       });

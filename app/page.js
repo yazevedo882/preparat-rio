@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from './AuthProvider';
+import { apiFetch } from '../lib/apiFetch';
 import Header from '../components/Header';
 import { gerarPdfQuestoes } from '../lib/gerarPdf';
 
@@ -57,7 +58,7 @@ export default function Home() {
       return;
     }
 
-    if (profile && profile.ativo === false) {
+    if (profile && profile.ativo !== true && !profile.is_professor) {
       setTela('inativo');
       return;
     }
@@ -179,7 +180,7 @@ export default function Home() {
     setRespostas((r) => [...r, { acertou, assunto: q.assunto, disciplina: q.disciplina }]);
 
     // Só busca explicação se ERROU
-    if (!acertou) {
+    {
       // Usa cache do banco (explicacao ou explicacao_gerada)
       if (q.explicacao || q.explicacao_gerada) {
         setExplicacao(q.explicacao || q.explicacao_gerada);
@@ -187,7 +188,7 @@ export default function Home() {
       }
       setCarregandoExplicacao(true);
       try {
-        const resp = await fetch('/api/explicacao', {
+        const resp = await apiFetch('/api/explicacao', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -458,14 +459,17 @@ export default function Home() {
                 </span>
               )}
             </div>
-            {lista[indice].imagem_url && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={lista[indice].imagem_url}
-                alt="Imagem da questão"
-                className="w-full max-w-xs mx-auto my-3 rounded-lg border border-stone-200"
-              />
-            )}
+            {(lista[indice].imagens_urls?.length ? lista[indice].imagens_urls : [lista[indice].imagem_url])
+              .filter(Boolean)
+              .map((url, n) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={url}
+                  src={url}
+                  alt={`Imagem ${n + 1} da questão`}
+                  className="w-full max-w-xs mx-auto my-3 rounded-lg border border-stone-200"
+                />
+              ))}
             <p className="text-sm text-slate-900 mb-4 leading-relaxed">{lista[indice].enunciado}</p>
             <div className="space-y-2 mb-4">
               {lista[indice].opcoes.map((opcao, i) => {

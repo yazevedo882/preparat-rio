@@ -1,9 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
+import { supabaseAdmin, barrar } from '../../../lib/servidor';
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-);
 
 // Lista fechada de disciplinas — a IA sempre escolhe uma destas, nunca inventa variação
 // (ex: "Português", "Portugues" e "Língua Portuguesa" viram sempre "Língua Portuguesa")
@@ -18,6 +14,12 @@ const DISCIPLINAS_PERMITIDAS = [
 // por disciplina e listas de estudo bem preenchidas. Nuances mais específicas (ex: tipo
 // de conjunção, uso de S/C/Ç/X) vão para o campo PADRÃO em vez de virarem assunto novo.
 const ASSUNTOS_FECHADOS = {
+  'Matemática': ["Números e operações","Frações","Porcentagem","Razão e proporção","Equações e sistemas","Geometria plana","Geometria espacial e volumes","Grandezas e medidas","Estatística e probabilidade","Sequências e raciocínio lógico"],
+  'Biologia': ["Citologia","Seres vivos","Corpo humano e saúde","Ecologia e ambiente","Evolução e reprodução"],
+  'Física': ["Mecânica","Termologia","Eletricidade","Óptica e ondas","Física moderna"],
+  'Química': ["Matéria e misturas","Átomos e ligações","Transformações e leis químicas","Atmosfera"],
+  'Geografia': ["Cartografia e fusos","Natureza do Brasil","População, economia e território do Brasil","Geopolítica e mundo","Energia e meio ambiente"],
+  'História': ["Pré-história e Antiguidade","Idade Média e Moderna","Revoluções e século XIX","Brasil Colônia e Império","Brasil República","Mundo contemporâneo","Cidadania e direitos"],
   'Língua Portuguesa': [
     'Interpretação textual',
     'Correção textual',
@@ -40,6 +42,7 @@ function normalizarAssunto(valor, disciplina) {
   const alvo = valor.trim().toLowerCase();
   const exato = fechados.find(a => a.toLowerCase() === alvo);
   if (exato) return exato;
+  if (disciplina !== 'Língua Portuguesa') return valor;
   const regras = [
     [/concord/, 'Concordância verbal e nominal'],
     [/reg[êe]nc/, 'Concordância verbal e nominal'],
@@ -110,6 +113,8 @@ function normalizarDisciplina(valor) {
 }
 
 export async function POST(request) {
+  const bloqueio = await barrar(request, { professor: true });
+  if (bloqueio) return bloqueio;
   try {
     const { enunciado, opcoes, disciplina, assunto } = await request.json();
     if (!enunciado) return Response.json({ error: 'enunciado obrigatório' }, { status: 400 });
