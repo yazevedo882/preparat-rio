@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "unzip -o preparatorio-atualizacao.zip && sed -i 's/if (!acertou) {/{/' app/page.js",
+    "prebuild": "unzip -o preparatorio-atualizacao.zip && node scripts/fase1.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"
