@@ -1,0 +1,31 @@
+name: Aplicar atualizacao
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aplicar.yml']
+permissions:
+  contents: write
+jobs:
+  aplicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          unzip -oq preparatorio-atualizacao.zip
+          node scripts/fase1.mjs
+          sed -i '/"prebuild"/d' package.json
+          npm install --no-audit --no-fund
+          npm run build
+          rm -r preparatorio-atualizacao.zip scripts
+          git config user.name "yazevedo882"
+          git config user.email "yazevedo882@users.noreply.github.com"
+          git add -A app lib scripts supabase-seguranca.sql package.json preparatorio-atualizacao.zip
+          git commit -m "Gravar codigo final"
+          git push
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: teste
+          SUPABASE_SERVICE_ROLE_KEY: teste
