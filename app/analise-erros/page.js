@@ -121,18 +121,28 @@ export default function AnaliseErros() {
   }
 
   const Campo = ({ label, arquivo, setArquivo }) => (
-    <label className="block mb-3">
-      <span className="text-sm font-semibold">{label}</span>
-      <input type="file" accept="application/pdf,image/*" onChange={e => setArquivo(e.target.files?.[0] || null)} className="block w-full text-sm mt-1" />
-      {arquivo && <span className="text-xs text-stone-500">{arquivo.name}</span>}
-    </label>
+    <div className="mb-3">
+      <span className="text-sm font-semibold block mb-1">{label}</span>
+      <label className="flex items-center justify-between gap-3 border border-stone-300 rounded-lg p-3 bg-stone-50 cursor-pointer">
+        <span className="text-sm text-stone-600 truncate">{arquivo ? arquivo.name : 'Nenhum arquivo escolhido'}</span>
+        <span className="text-xs font-mono uppercase tracking-wider bg-white border border-stone-300 rounded-lg px-3 py-2 shrink-0">
+          Escolher arquivo
+        </span>
+        <input
+          type="file"
+          accept="application/pdf,image/*"
+          onChange={e => setArquivo(e.target.files?.[0] || null)}
+          className="sr-only"
+        />
+      </label>
+    </div>
   );
 
   if (!loading && !user) {
     return (
       <main className="max-w-xl mx-auto p-4">
         <Header />
-        <p className="text-sm">Entre na sua conta para usar a análise de erros. <Link href="/login" className="underline">Entrar</Link></p>
+        <p className="text-sm">Entre na sua conta para analisar uma prova em PDF. <Link href="/login" className="underline">Entrar</Link></p>
       </main>
     );
   }
@@ -143,11 +153,24 @@ export default function AnaliseErros() {
     <main className="max-w-xl mx-auto p-4">
       <Header />
       <Link href="/" className="text-xs underline text-stone-500">← Voltar</Link>
-      <h1 className="text-xl font-bold my-3">Análise dos meus erros</h1>
+      <h1 className="text-xl font-bold my-3">Analisar prova em PDF</h1>
 
       {!resultado && (
         <>
-          <Campo label="PDF da prova" arquivo={prova} setArquivo={setProva} />
+          <div className="bg-white border border-stone-200 rounded-xl p-4 mb-4 text-sm text-stone-700 space-y-2">
+            <p>
+              Envie o PDF ou fotos de uma prova já feita. A IA compara suas respostas com o gabarito e monta um
+              relatório com os assuntos e tipos de erro que mais apareceram.
+            </p>
+            <p className="text-xs text-stone-500">
+              Antes de enviar, confira se o arquivo não mostra dados pessoais desnecessários, como documento,
+              endereço ou informações de outra pessoa. O arquivo é enviado para armazenamento temporário e
+              processado por IA para gerar esta análise. A análise pode levar alguns minutos e serve como apoio
+              ao estudo, não como correção oficial. Se tiver dúvida sobre o uso do arquivo, fale com a professora
+              antes de enviar.
+            </p>
+          </div>
+          <Campo label="PDF ou fotos da prova" arquivo={prova} setArquivo={setProva} />
           <p className="text-xs text-stone-500 mb-4">
             O ideal é um PDF que já mostre o gabarito e as alternativas que você marcou. Se não mostrar, adicione abaixo (opcional).
           </p>
@@ -161,7 +184,7 @@ export default function AnaliseErros() {
             </div>
           </details>
           <button onClick={analisar} disabled={!!etapa} className="w-full bg-slate-900 text-white rounded p-3 disabled:opacity-50">
-            {etapa || 'Analisar meus erros'}
+            {etapa || 'Analisar prova'}
           </button>
           {erro && <p className="text-red-700 text-sm mt-3">{erro}</p>}
         </>

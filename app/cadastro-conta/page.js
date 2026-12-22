@@ -9,13 +9,15 @@ export default function CadastroConta() {
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [mostrarSenha, setMostrarSenha] = useState(false);
   const [queroProfessor, setQueroProfessor] = useState(false);
   const [erro, setErro] = useState('');
   const [sucesso, setSucesso] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const router = useRouter();
 
-  async function criar() {
+  async function criar(evento) {
+    evento.preventDefault();
     setErro('');
     setSucesso(false);
 
@@ -68,7 +70,7 @@ export default function CadastroConta() {
               Conta criada! Verifique seu e-mail para confirmar o cadastro e depois faça login.
             </div>
           ) : (
-            <>
+            <form onSubmit={criar}>
               <div className="space-y-3">
                 <div>
                   <label className="block text-xs font-mono uppercase tracking-wider text-stone-500 mb-1">Nome</label>
@@ -92,13 +94,24 @@ export default function CadastroConta() {
                 </div>
                 <div>
                   <label className="block text-xs font-mono uppercase tracking-wider text-stone-500 mb-1">Senha</label>
-                  <input
-                    type="password"
-                    value={senha}
-                    onChange={(e) => setSenha(e.target.value)}
-                    placeholder="mínimo 6 caracteres"
-                    className="w-full border border-stone-300 rounded-lg p-2.5 bg-stone-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type={mostrarSenha ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={senha}
+                      onChange={(e) => setSenha(e.target.value)}
+                      placeholder="mínimo 6 caracteres"
+                      className="flex-1 border border-stone-300 rounded-lg p-2.5 bg-stone-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setMostrarSenha((valor) => !valor)}
+                      className="border border-stone-300 rounded-lg px-3 text-xs text-stone-600 bg-white"
+                    >
+                      {mostrarSenha ? 'Ocultar' : 'Mostrar'}
+                    </button>
+                  </div>
+                  <p className="text-xs text-stone-400 mt-1">Use pelo menos 6 caracteres e não reutilize a senha do seu e-mail.</p>
                 </div>
 
                 <label className="flex items-start gap-2 text-sm text-stone-700 pt-1">
@@ -120,24 +133,19 @@ export default function CadastroConta() {
               )}
 
               <button
-                onClick={criar}
+                type="submit"
                 disabled={carregando}
                 className="w-full mt-4 bg-emerald-700 text-white font-mono uppercase tracking-wider text-sm font-bold py-3 rounded-lg disabled:bg-stone-300 transition"
               >
                 {carregando ? 'Criando...' : 'Criar conta ▸'}
               </button>
-            </>
+            </form>
           )}
 
           <p className="text-xs text-stone-500 mt-4 text-center">
             Já tem conta?{' '}
             <Link href="/login" className="underline text-slate-900">
               Entrar
-            </Link>
-          </p>
-          <p className="text-xs text-stone-400 mt-2 text-center">
-            <Link href="/" className="underline">
-              ◂ voltar para o início
             </Link>
           </p>
         </div>
