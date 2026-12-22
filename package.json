@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "unzip -o preparatorio-atualizacao.zip",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"
