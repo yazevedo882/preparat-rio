@@ -12,13 +12,87 @@ import { gerarPdfQuestoes } from '../lib/gerarPdf';
 const LETRAS = ['A', 'B', 'C', 'D'];
 
 const LABEL_PADRAO = {
-  contexto_cotidiano: 'Contexto cotidiano',
+  contexto_cotidiano: 'Contextualização cotidiana',
   leitura_grafico: 'Gráfico/tabela',
   julgamento_itens: 'Itens I/II/III',
   texto_apoio: 'Texto de apoio',
   classificacao_comparacao: 'Classificação',
   teoria_aplicacao: 'Teoria + aplicação',
 };
+
+const FILTROS_INICIAIS = {
+  instituto: 'Todos',
+  ano: 'Todos',
+  disciplina: 'Todos',
+  assunto: 'Todos',
+  padrao: 'Todos',
+  dificuldade: 'Todos',
+};
+
+const ROTULOS_FILTRO = {
+  instituto: 'Instituto',
+  ano: 'Ano',
+  disciplina: 'Disciplina',
+  assunto: 'Assunto',
+  padrao: 'Padrão',
+  dificuldade: 'Dificuldade',
+};
+
+function normalizarTexto(valor) {
+  return String(valor || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[\s_-]+/g, ' ');
+}
+
+function rotuloPadrao(valor) {
+  const normalizado = normalizarTexto(valor);
+  if (normalizado.includes('contextual') || normalizado === 'contexto cotidiano') {
+    return 'Contextualização cotidiana';
+  }
+  if (normalizado.includes('grafico') || normalizado.includes('tabela')) return 'Gráfico/tabela';
+  if (normalizado.includes('julgamento') || normalizado.includes('itens')) return 'Itens I/II/III';
+  if (normalizado.includes('texto de apoio') || normalizado.includes('interpretacao')) {
+    return 'Texto de apoio';
+  }
+  return LABEL_PADRAO[valor] || valor;
+}
+
+function opcoesUnicas(valores, rotuloFn = (valor) => valor) {
+  const mapa = new Map();
+  valores.filter(Boolean).forEach((valor) => {
+    const chave = normalizarTexto(rotuloFn(valor));
+    if (!mapa.has(chave)) mapa.set(chave, valor);
+  });
+  return [...mapa.values()];
+}
+
+function mesmoValor(a, b, rotuloFn) {
+  const valorA = rotuloFn ? rotuloFn(a) : a;
+  const valorB = rotuloFn ? rotuloFn(b) : b;
+  return normalizarTexto(valorA) === normalizarTexto(valorB);
+}
+
+function Select({ label, opcoes, valor, onChange, labelFn }) {
+  return (
+    <div>
+      <label className="block text-xs font-mono uppercase tracking-wider text-stone-500 mb-1">{label}</label>
+      <select
+        value={valor}
+        onChange={onChange}
+        className="w-full border border-stone-300 rounded-lg p-2.5 bg-stone-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
+      >
+        {opcoes.map((o) => (
+          <option key={o} value={o}>
+            {labelFn ? labelFn(o) : o}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
 
 export default function Home() {
   const { user, profile, loading } = useAuth();
@@ -32,14 +106,8 @@ export default function Home() {
   const [provaAtual, setProvaAtual] = useState(null);
   const [origemLista, setOrigemLista] = useState('filtro'); // 'filtro' | 'prova'
 
-  const [filtros, setFiltros] = useState({
-    instituto: 'Todos',
-    ano: 'Todos',
-    disciplina: 'Todos',
-    assunto: 'Todos',
-    padrao: 'Todos',
-    dificuldade: 'Todos',
-  });
+  const [filtros, setFiltros] = useState(FILTROS_INICIAIS);
+  const [quantidadeLista, setQuantidadeLista] = useState('20');
   const [lista, setLista] = useState([]);
   const [indice, setIndice] = useState(0);
   const [selecionada, setSelecionada] = useState(null);
@@ -92,29 +160,36 @@ export default function Home() {
     carregar();
   }, [user, profile, loading]);
 
-  const institutos = ['Todos', ...new Set(questoes.map((q) => q.instituto))];
-  const anos = ['Todos', ...new Set(questoes.map((q) => q.ano))].sort((a, b) =>
+  const institutos = ['Todos', ...opcoesUnicas(questoes.map((q) => q.instituto))];
+  const anos = ['Todos', ...new Set(questoes.map((q) => q.ano).filter(Boolean))].sort((a, b) =>
     a === 'Todos' ? -1 : b === 'Todos' ? 1 : a - b
   );
-  const disciplinas = ['Todos', ...new Set(questoes.map((q) => q.disciplina))];
-  const assuntos = ['Todos', ...new Set(
-    questoes.filter((q) => filtros.disciplina === 'Todos' || q.disciplina === filtros.disciplina).map((q) => q.assunto)
+  const disciplinas = ['Todos', ...opcoesUnicas(questoes.map((q) => q.disciplina))];
+  const assuntos = ['Todos', ...opcoesUnicas(
+    questoes
+      .filter((q) => filtros.disciplina === 'Todos' || mesmoValor(q.disciplina, filtros.disciplina))
+      .map((q) => q.assunto)
   )];
 
-  // Padrões e dificuldades: só mostra opções que existem no banco
-  const padroesExistentes = ['Todos', ...new Set(questoes.map((q) => q.padrao).filter(Boolean))];
+  // Padrões e dificuldades: só mostra opções que existem no banco, sem duplicar grafias equivalentes.
+  const padroesExistentes = ['Todos', ...opcoesUnicas(questoes.map((q) => q.padrao), rotuloPadrao)];
   const dificuldadesExistentes = ['Todos', ...(['Fácil', 'Médio', 'Difícil'].filter((d) =>
     questoes.some((q) => q.dificuldade === d)
   ))];
 
   const encontradas = questoes.filter((q) =>
-    (filtros.instituto === 'Todos' || q.instituto === filtros.instituto) &&
+    (filtros.instituto === 'Todos' || mesmoValor(q.instituto, filtros.instituto)) &&
     (filtros.ano === 'Todos' || q.ano === Number(filtros.ano)) &&
-    (filtros.disciplina === 'Todos' || q.disciplina === filtros.disciplina) &&
-    (filtros.assunto === 'Todos' || q.assunto === filtros.assunto) &&
-    (filtros.padrao === 'Todos' || q.padrao === filtros.padrao) &&
-    (filtros.dificuldade === 'Todos' || q.dificuldade === filtros.dificuldade)
+    (filtros.disciplina === 'Todos' || mesmoValor(q.disciplina, filtros.disciplina)) &&
+    (filtros.assunto === 'Todos' || mesmoValor(q.assunto, filtros.assunto)) &&
+    (filtros.padrao === 'Todos' || mesmoValor(q.padrao, filtros.padrao, rotuloPadrao)) &&
+    (filtros.dificuldade === 'Todos' || mesmoValor(q.dificuldade, filtros.dificuldade))
   );
+
+  const totalLista = quantidadeLista === 'todas'
+    ? encontradas.length
+    : Math.min(Number(quantidadeLista), encontradas.length);
+  const filtrosAtivos = Object.entries(filtros).filter(([, valor]) => valor !== 'Todos');
 
   function atualizarFiltro(campo, valor) {
     if (campo === 'disciplina') {
@@ -124,8 +199,12 @@ export default function Home() {
     }
   }
 
+  function limparFiltros() {
+    setFiltros(FILTROS_INICIAIS);
+  }
+
   function montarLista() {
-    setLista(encontradas);
+    setLista(encontradas.slice(0, totalLista));
     setIndice(0);
     setRespostas([]);
     setSelecionada(null);
@@ -171,9 +250,9 @@ export default function Home() {
     setGerandoPdf(false);
   }
 
-  async function responder(letra) {
-    if (respondida) return;
-    setSelecionada(letra);
+  async function responder() {
+    if (respondida || !selecionada) return;
+    const letra = selecionada;
     setRespondida(true);
     const q = lista[indice];
     const acertou = letra === q.correta;
@@ -198,7 +277,7 @@ export default function Home() {
             correta: q.correta,
             disciplina: q.disciplina,
             assunto: q.assunto,
-            acertou: false,
+            acertou,
           }),
         });
         const data = await resp.json();
@@ -233,23 +312,6 @@ export default function Home() {
     return grupos;
   }
 
-  const Select = ({ label, opcoes, valor, onChange, labelFn }) => (
-    <div>
-      <label className="block text-xs font-mono uppercase tracking-wider text-stone-500 mb-1">{label}</label>
-      <select
-        value={valor}
-        onChange={onChange}
-        className="w-full border border-stone-300 rounded-lg p-2.5 bg-stone-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
-      >
-        {opcoes.map((o) => (
-          <option key={o} value={o}>
-            {labelFn ? labelFn(o) : o}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-
   if (tela === 'carregando') {
     return (
       <div className="min-h-screen bg-stone-100 flex items-center justify-center p-4">
@@ -281,8 +343,13 @@ export default function Home() {
     return (
       <div className="min-h-screen bg-stone-100 flex items-center justify-center p-4">
         <div className="bg-white border-2 border-red-500 rounded-2xl p-5 max-w-md text-sm text-red-700">
-          Não foi possível carregar as questões. Verifique a configuração do Supabase.
-          <p className="text-xs text-stone-400 mt-2 font-mono">{erroMsg}</p>
+          Não foi possível carregar as questões agora. Confira sua conexão e tente novamente.
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-4 w-full bg-slate-900 text-white font-mono uppercase tracking-wider text-sm font-bold py-3 rounded-lg"
+          >
+            Tentar novamente ▸
+          </button>
         </div>
       </div>
     );
@@ -320,9 +387,15 @@ export default function Home() {
 
         {tela === 'provas-lista' && (
           <div className="bg-white border-2 border-slate-900 rounded-2xl p-5">
-            <p className="text-sm text-stone-600 mb-4">Escolha uma prova oficial para resolver completa, na ordem original.</p>
+            <p className="text-sm text-stone-600 mb-4">Escolha uma prova cadastrada para resolver na ordem original. Confira a disciplina e o total de questões antes de começar.</p>
             {provas.length === 0 ? (
-              <p className="text-sm text-stone-400">Nenhuma prova disponível ainda.</p>
+              <div className="text-center py-6">
+                <p className="text-sm font-bold text-slate-900 mb-2">Nenhuma prova completa por aqui ainda</p>
+                <p className="text-sm text-stone-500 mb-4">Enquanto novas provas são cadastradas, você pode treinar com questões filtradas por disciplina e assunto.</p>
+                <button onClick={() => setTela('filtros')} className="bg-emerald-700 text-white font-mono uppercase tracking-wider text-sm font-bold py-3 px-5 rounded-lg">
+                  Treinar questões ▸
+                </button>
+              </div>
             ) : (
               <div className="space-y-2">
                 {provas.map((p) => (
@@ -363,7 +436,7 @@ export default function Home() {
                       opcoes={padroesExistentes}
                       valor={filtros.padrao}
                       onChange={(e) => atualizarFiltro('padrao', e.target.value)}
-                      labelFn={(v) => v === 'Todos' ? 'Todos' : (LABEL_PADRAO[v] || v)}
+                      labelFn={(v) => v === 'Todos' ? 'Todos' : rotuloPadrao(v)}
                     />
                   )}
                   {dificuldadesExistentes.length > 1 && (
@@ -378,17 +451,55 @@ export default function Home() {
               </div>
             )}
 
-            <div className="border-t border-stone-200 mt-4 pt-4 flex items-center justify-between">
-              <span className="text-sm text-stone-600">
-                <span className="font-bold text-slate-900">{encontradas.length}</span> questõe{encontradas.length === 1 ? '' : 's'} encontrada{encontradas.length === 1 ? '' : 's'}
-              </span>
+            {filtrosAtivos.length > 0 && (
+              <div className="flex flex-wrap gap-2 mb-3">
+                {filtrosAtivos.map(([campo, valor]) => (
+                  <button
+                    key={campo}
+                    onClick={() => atualizarFiltro(campo, 'Todos')}
+                    className="text-xs bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-full px-3 py-1.5"
+                    aria-label={`Remover filtro ${ROTULOS_FILTRO[campo]}`}
+                  >
+                    {ROTULOS_FILTRO[campo]}: {campo === 'padrao' ? rotuloPadrao(valor) : valor} ×
+                  </button>
+                ))}
+                <button onClick={limparFiltros} className="text-xs underline text-stone-500 px-1 py-1.5">
+                  Limpar filtros
+                </button>
+              </div>
+            )}
+
+            <div className="border-t border-stone-200 mt-4 pt-4">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm text-stone-600">
+                  <span className="font-bold text-slate-900">{encontradas.length}</span> questõe{encontradas.length === 1 ? '' : 's'} encontrada{encontradas.length === 1 ? '' : 's'}
+                </span>
+                <label className="text-xs text-stone-500 flex items-center gap-2">
+                  Lista com
+                  <select
+                    value={quantidadeLista}
+                    onChange={(e) => setQuantidadeLista(e.target.value)}
+                    className="border border-stone-300 rounded-lg px-2 py-1.5 bg-stone-50 text-sm text-slate-900"
+                  >
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                    <option value="30">30</option>
+                    <option value="todas">Todas</option>
+                  </select>
+                </label>
+              </div>
+              {encontradas.length === 0 && (
+                <p className="text-sm text-stone-500 bg-stone-50 border border-stone-200 rounded-lg p-3 mt-3">
+                  Nenhuma questão combina com esses filtros. Remova um filtro ou limpe todos para ver mais opções.
+                </p>
+              )}
             </div>
             <button
               onClick={montarLista}
-              disabled={encontradas.length === 0}
+              disabled={totalLista === 0}
               className="w-full mt-4 bg-emerald-700 text-white font-mono uppercase tracking-wider text-sm font-bold py-3 rounded-lg disabled:bg-stone-300 disabled:text-stone-500 transition"
             >
-              Montar lista ▸
+              {totalLista > 0 ? `Começar lista · ${totalLista} questõe${totalLista === 1 ? '' : 's'} ▸` : 'Nenhuma questão encontrada'}
             </button>
 
             <div className="border-t border-stone-200 mt-4 pt-4">
@@ -403,7 +514,7 @@ export default function Home() {
                     disabled={encontradas.length === 0 || gerandoPdf}
                     className="w-full bg-white border-2 border-slate-900 text-slate-900 font-mono uppercase tracking-wider text-sm font-bold py-3 rounded-lg disabled:opacity-50 transition hover:bg-stone-50"
                   >
-                    {gerandoPdf ? 'Gerando PDF...' : 'Baixar lista em PDF ▸'}
+                    {gerandoPdf ? 'Gerando PDF...' : `Baixar ${encontradas.length} encontrada${encontradas.length === 1 ? '' : 's'} em PDF ▸`}
                   </button>
                 </>
               ) : (
@@ -425,15 +536,15 @@ export default function Home() {
               <button onClick={() => setTela(origemLista === 'prova' ? 'provas-lista' : 'filtros')} className="text-xs text-stone-400 font-mono underline">
                 ◂ {origemLista === 'prova' ? 'provas' : 'filtros'}
               </button>
-              <span className="text-xs font-mono text-stone-500">{indice + 1} / {lista.length}</span>
+              <span className="text-xs font-mono text-stone-500">
+                Questão {indice + 1} de {lista.length} · {respostas.filter((r) => r.acertou).length} acerto{respostas.filter((r) => r.acertou).length === 1 ? '' : 's'}
+              </span>
             </div>
-            <div className="flex gap-1.5 justify-center mb-4">
-              {lista.map((_, i) => {
-                let cor = 'bg-stone-200';
-                if (i < respostas.length) cor = respostas[i].acertou ? 'bg-emerald-600' : 'bg-red-500';
-                else if (i === indice) cor = 'bg-slate-900';
-                return <span key={i} className={`w-2.5 h-2.5 rounded-full ${cor}`} />;
-              })}
+            <div className="w-full bg-stone-200 rounded-full h-2 mb-4" aria-label={`Progresso: questão ${indice + 1} de ${lista.length}`}>
+              <div
+                className="bg-emerald-600 h-2 rounded-full transition-all"
+                style={{ width: `${((indice + (respondida ? 1 : 0)) / lista.length) * 100}%` }}
+              />
             </div>
             <div className="flex flex-wrap gap-1.5 mb-3">
               {origemLista === 'prova' && provaAtual && (
@@ -455,7 +566,7 @@ export default function Home() {
               )}
               {lista[indice].padrao && (
                 <span className="inline-block bg-stone-100 border border-stone-300 text-stone-600 text-xs font-mono px-2 py-1 rounded-full">
-                  {LABEL_PADRAO[lista[indice].padrao] || lista[indice].padrao}
+                  {rotuloPadrao(lista[indice].padrao)}
                 </span>
               )}
             </div>
@@ -474,8 +585,8 @@ export default function Home() {
             <div className="space-y-2 mb-4">
               {lista[indice].opcoes.map((opcao, i) => {
                 const letra = LETRAS[i];
-                let borda = 'border-stone-300';
-                let bolha = 'border-slate-900 text-slate-900';
+                let borda = letra === selecionada ? 'border-slate-900 bg-stone-50' : 'border-stone-300';
+                let bolha = letra === selecionada ? 'bg-slate-900 border-slate-900 text-white' : 'border-slate-900 text-slate-900';
                 let texto = 'text-slate-900';
                 if (respondida) {
                   if (letra === lista[indice].correta) {
@@ -493,7 +604,7 @@ export default function Home() {
                 return (
                   <button
                     key={letra}
-                    onClick={() => responder(letra)}
+                    onClick={() => !respondida && setSelecionada(letra)}
                     disabled={respondida}
                     className={`w-full flex items-center gap-3 p-3 rounded-lg border-2 text-left transition ${borda}`}
                   >
@@ -505,6 +616,15 @@ export default function Home() {
                 );
               })}
             </div>
+            {!respondida && (
+              <button
+                onClick={responder}
+                disabled={!selecionada}
+                className="w-full bg-emerald-700 text-white font-mono uppercase tracking-wider text-sm font-bold py-3 rounded-lg disabled:bg-stone-300 disabled:text-stone-500 transition"
+              >
+                {selecionada ? `Confirmar alternativa ${selecionada} ▸` : 'Escolha uma alternativa'}
+              </button>
+            )}
             {respondida && (
               <div className="border-t border-stone-200 pt-4">
                 <p className={`text-sm font-bold mb-2 ${selecionada === lista[indice].correta ? 'text-emerald-700' : 'text-red-600'}`}>
@@ -517,7 +637,7 @@ export default function Home() {
                   {carregandoExplicacao ? (
                     <p className="text-sm text-stone-400 italic">Gerando explicação com IA...</p>
                   ) : (
-                    <p className="text-sm text-stone-700 leading-relaxed">{explicacao}</p>
+                    <p className="text-sm text-stone-700 leading-relaxed">{explicacao || 'Explicação ainda não disponível para esta questão. Confira a alternativa correta e, se continuar em dúvida, leve a questão para a professora.'}</p>
                   )}
                 </div>
                 <button

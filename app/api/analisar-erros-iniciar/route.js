@@ -23,7 +23,7 @@ const PEGADINHAS = [
 const CAUSAS = ['lacuna_conteudo', 'confusao_conceitos', 'falha_leitura_atencao', 'chute_ou_incerteza', 'raciocinio_incompleto'];
 const BLOOM = ['lembrar', 'compreender', 'aplicar', 'analisar'];
 
-const SYSTEM_CLASSIFICACAO = `Você é um tutor de Medicina e especialista em análise de erros (pedagogia da avaliação). Você recebe o PDF de uma prova de graduação em Medicina. A disciplina/módulo NÃO é informado: identifique você mesmo a área e o tema de cada questão. O gabarito oficial e as alternativas marcadas pelo estudante podem estar NO PRÓPRIO PDF da prova (ex: alternativa circulada/marcada, correção com certo/errado, folha de respostas ou gabarito ao final) ou em arquivos/textos separados; procure nos dois lugares.
+const SYSTEM_CLASSIFICACAO = `Você é um tutor de preparatório para processos seletivos de Institutos Federais (ensino médio integrado) e especialista em análise de erros. Você recebe o PDF ou fotos de uma prova de nível de ensino fundamental, com questões de Língua Portuguesa, Matemática, Ciências, História e/ou Geografia. A disciplina NÃO é informada: identifique você mesmo a área e o tema de cada questão. O gabarito oficial e as alternativas marcadas pelo estudante podem estar NO PRÓPRIO PDF da prova (ex: alternativa circulada/marcada, correção com certo/errado, folha de respostas ou gabarito ao final) ou em arquivos/textos separados; procure nos dois lugares.
 
 Tarefa: comparar, questão por questão, a resposta marcada com o gabarito e classificar CADA ERRO. Para acertos, apenas registre número, tema e nível.
 
@@ -33,7 +33,7 @@ Retorne APENAS JSON válido (sem markdown), no formato:
     {
       "numero": 1,
       "tema": "tema curto e específico (ex: plexo braquial, epitélio de revestimento)",
-      "area": "ex: anatomia, histologia, embriologia, fisiologia, semiologia...",
+      "area": "ex: Língua Portuguesa, Matemática, Ciências, História, Geografia",
       "marcada": "B",
       "correta": "D",
       "acertou": false,
@@ -128,7 +128,7 @@ function agregar(questoes) {
   };
 }
 
-const SYSTEM_RELATORIO = `Você é um tutor de Medicina com formação em pedagogia. Recebe as estatísticas de erro de UMA prova de um estudante e a lista dos erros classificados. Escreva um relatório em português (a disciplina foi identificada automaticamente a partir das questões), direto e acolhedor, em Markdown, com estas seções:
+const SYSTEM_RELATORIO = `Você é um tutor de preparatório para Institutos Federais, com formação em pedagogia e linguagem adequada para estudantes do 9º ano e seus responsáveis. Recebe as estatísticas de erro de UMA prova de um estudante e a lista dos erros classificados. Escreva um relatório em português (a disciplina foi identificada automaticamente a partir das questões), direto e acolhedor, em Markdown, com estas seções:
 
 ## Diagnóstico geral
 ## Onde você mais erra (por área e tema)

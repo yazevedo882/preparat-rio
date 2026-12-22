@@ -342,7 +342,8 @@ export default function Professor() {
   if (!profile?.is_professor) return (
     <Shell>
       <div className="bg-white border-2 border-slate-900 rounded-2xl p-5">
-        <p className="text-sm text-stone-700">{profile?.quer_ser_professor ? 'Seu pedido está aguardando aprovação.' : `Conta sem acesso de professor (${user.email}).`}</p>
+        <p className="text-sm font-bold text-slate-900 mb-2">Área restrita a professores aprovados</p>
+        <p className="text-sm text-stone-700">{profile?.quer_ser_professor ? 'Seu pedido está aguardando aprovação. Você receberá acesso depois que um administrador aprovar sua conta.' : `Esta conta (${user.email}) não tem acesso de professor. Alunos não cadastram nem editam questões do banco.`}</p>
         <p className="text-xs text-stone-400 mt-4"><Link href="/" className="underline">◂ voltar</Link></p>
       </div>
     </Shell>
