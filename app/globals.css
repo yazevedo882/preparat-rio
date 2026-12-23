@@ -5,3 +5,26 @@
 html, body {
   background-color: #f5f5f4;
 }
+
+/* Questões IF — editorial workspace */
+body { color: #26352f; background: #f5f3ed; }
+.if-workspace { background: #f5f3ed; color: #26352f; }
+.if-workspace > .if-shell { max-width: 56rem; }
+.if-workspace .if-heading { text-align: left; padding: 1.5rem 0 1.75rem; }
+.if-workspace .if-heading h1 { font-family: Georgia, serif; font-size: clamp(2.2rem, 5vw, 3.5rem); letter-spacing: -.045em; font-weight: 500; color: #203c32; }
+.if-workspace .if-heading p { font-family: inherit; font-size: .9rem; color: #66746b; }
+.if-workspace .if-panel { background: #fffefa; border: 1px solid #dedfd5; border-radius: 22px; padding: clamp(1rem, 3vw, 2rem); box-shadow: 0 8px 30px rgba(40,53,43,.045); }
+.if-workspace .if-panel select { background: #f8f8f2; border: 1px solid #d9ded2; border-radius: 12px; color: #26352f; }
+.if-workspace .if-panel label { font-family: inherit; letter-spacing: .025em; }
+.if-workspace .if-tabs { background: #e8e9df; padding: 5px; border-radius: 15px; }
+.if-workspace .if-tabs button { border: 0; border-radius: 11px; text-transform: none; letter-spacing: .02em; }
+.if-workspace .if-tabs button.bg-slate-900 { background: #254c3e; color: #fffefa; box-shadow: 0 2px 6px #243e3020; }
+.if-workspace .if-tabs button.bg-white { background: transparent; color: #506054; }
+.if-workspace .if-panel button.bg-emerald-700 { background: #285842; border-radius: 12px; }
+.if-workspace .if-panel button.bg-emerald-700:hover { background: #1d4432; }
+.if-workspace .if-panel button.border-slate-900 { border-color: #aab9ab; }
+.if-workspace .if-panel button:focus-visible, .if-workspace select:focus-visible { outline: 2px solid #54866a; outline-offset: 3px; }
+@media (max-width: 600px) {
+ .if-workspace .if-heading { padding: 1rem 0; }
+ .if-workspace .if-panel { border-radius: 16px; }
+}
