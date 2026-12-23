@@ -356,16 +356,16 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-stone-100 flex items-start justify-center p-4">
-      <div className="w-full max-w-md">
+    <div className="if-workspace min-h-screen flex items-start justify-center p-4">
+      <div className="if-shell w-full max-w-md">
         <Header />
-        <div className="text-center mb-4">
+        <div className="if-heading text-center mb-4">
           <h1 className="font-mono text-2xl font-bold tracking-widest text-slate-900">QUESTÕES IF</h1>
           <p className="text-xs text-stone-500 mt-1">banco de questões · institutos federais</p>
         </div>
 
         {(tela === 'filtros' || tela === 'provas-lista') && (
-          <div className="flex gap-2 mb-3">
+          <div className="if-tabs flex gap-2 mb-3">
             <button
               onClick={() => setTela('filtros')}
               className={`flex-1 font-mono uppercase tracking-wider text-xs font-bold py-2 rounded-lg border-2 transition ${
@@ -386,7 +386,7 @@ export default function Home() {
         )}
 
         {tela === 'provas-lista' && (
-          <div className="bg-white border-2 border-slate-900 rounded-2xl p-5">
+          <div className="if-panel bg-white border-2 border-slate-900 rounded-2xl p-5">
             <p className="text-sm text-stone-600 mb-4">Escolha uma prova cadastrada para resolver na ordem original. Confira a disciplina e o total de questões antes de começar.</p>
             {provas.length === 0 ? (
               <div className="text-center py-6">
@@ -416,7 +416,7 @@ export default function Home() {
         )}
 
         {tela === 'filtros' && (
-          <div className="bg-white border-2 border-slate-900 rounded-2xl p-5">
+          <div className="if-panel bg-white border-2 border-slate-900 rounded-2xl p-5">
             <p className="text-sm text-stone-600 mb-4">Monte sua lista de questões escolhendo os filtros abaixo.</p>
             <div className="grid grid-cols-2 gap-3 mb-3">
               <Select label="Instituto" opcoes={institutos} valor={filtros.instituto} onChange={(e) => atualizarFiltro('instituto', e.target.value)} />
@@ -531,7 +531,7 @@ export default function Home() {
         )}
 
         {tela === 'quiz' && lista[indice] && (
-          <div className="bg-white border-2 border-slate-900 rounded-2xl p-5">
+          <div className="if-panel bg-white border-2 border-slate-900 rounded-2xl p-5">
             <div className="flex justify-between items-center mb-3">
               <button onClick={() => setTela(origemLista === 'prova' ? 'provas-lista' : 'filtros')} className="text-xs text-stone-400 font-mono underline">
                 ◂ {origemLista === 'prova' ? 'provas' : 'filtros'}
@@ -653,7 +653,7 @@ export default function Home() {
         )}
 
         {tela === 'resultado' && (
-          <div className="bg-white border-2 border-slate-900 rounded-2xl p-5">
+          <div className="if-panel bg-white border-2 border-slate-900 rounded-2xl p-5">
             <p className="text-xs font-mono uppercase tracking-wider text-stone-400 mb-1">Resultado</p>
             <p className="text-3xl font-bold text-slate-900 mb-1">
               {respostas.filter((r) => r.acertou).length} / {respostas.length}
