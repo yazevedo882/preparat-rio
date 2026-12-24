@@ -90,6 +90,20 @@ function Select({ label, opcoes, valor, onChange, labelFn }) {
   );
 }
 
+// A IA pode usar **negrito** e *itálico*; renderiza sem mostrar os asteriscos.
+function renderizarTextoFormatado(texto) {
+  return String(texto || '').split(/\n{2,}/).map((paragrafo, pi) => (
+    <p key={pi} className={pi > 0 ? 'mt-2' : undefined}>
+      {paragrafo.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g).map((parte, i) => {
+        if (parte.startsWith('**') && parte.endsWith('**')) return <strong key={i}>{parte.slice(2, -2)}</strong>;
+        if (parte.startsWith('*') && parte.endsWith('*')) return <em key={i}>{parte.slice(1, -1)}</em>;
+        if (parte.startsWith('`') && parte.endsWith('`')) return <code key={i}>{parte.slice(1, -1)}</code>;
+        return parte;
+      })}
+    </p>
+  ));
+}
+
 export default function Home() {
   const { user, profile, acesso, loading, recarregarAcesso } = useAuth();
   const router = useRouter();
@@ -111,7 +125,7 @@ export default function Home() {
   const [explicacao, setExplicacao] = useState('');
   const [carregandoExplicacao, setCarregandoExplicacao] = useState(false);
   const [respostas, setRespostas] = useState([]);
-  const [comGabarito, setComGabarito] = useState(false);
+  const [comGabarito, setComGabarito] = useState(true);
   const [gerandoPdf, setGerandoPdf] = useState(false);
   const [erroPdf, setErroPdf] = useState('');
   const [avancados, setAvancados] = useState(false);
@@ -343,7 +357,7 @@ export default function Home() {
 
       if (resultado.explicacao) {
         setExplicacao(resultado.explicacao);
-      } else if (!resultado.acertou) {
+      } else {
         setCarregandoExplicacao(true);
         try {
           const resp = await apiFetch('/api/explicacao', {
@@ -633,7 +647,7 @@ export default function Home() {
                     disabled={encontradas.length === 0 || gerandoPdf}
                     className="border border-stone-300 rounded-lg px-4 py-2 text-xs font-medium hover:bg-stone-50 disabled:opacity-50"
                   >
-                    {gerandoPdf ? 'Gerando PDF...' : `Baixar PDF (${encontradas.length})`}
+                    {gerandoPdf ? 'Gerando PDF...' : comGabarito && ehEquipe(acesso, profile) ? `Baixar PDF com gabarito (${encontradas.length})` : `Baixar PDF (${encontradas.length})`}
                   </button>
                 </div>
               )}
@@ -771,7 +785,7 @@ export default function Home() {
                   {carregandoExplicacao ? (
                     <p className="text-sm text-stone-400 italic">Gerando explicação com IA...</p>
                   ) : (
-                    <p className="text-sm text-stone-700 leading-relaxed">{explicacao || 'Explicação ainda não disponível para esta questão. Confira a alternativa correta e, se continuar em dúvida, leve a questão para a professora.'}</p>
+                    <div className="text-sm text-stone-700 leading-relaxed">{explicacao ? renderizarTextoFormatado(explicacao) : 'Explicação ainda não disponível para esta questão. Confira a alternativa correta e, se continuar em dúvida, leve a questão para a professora.'}</div>
                   )}
                 </div>
                 <button

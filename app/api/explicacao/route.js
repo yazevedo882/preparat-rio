@@ -32,7 +32,6 @@ export async function POST(request) {
         .eq('questao_id', questao_id)
         .maybeSingle();
       if (!resposta) return Response.json({ error: 'Responda a questão antes de ver a explicação.' }, { status: 403 });
-      if (resposta.acertou) return Response.json({ explicacao: null });
     }
 
     // O texto vem do banco, nunca do navegador (evita gravar explicação falsa).
@@ -53,7 +52,7 @@ Questão de ${disciplina} — ${assunto}:
 Alternativas: ${opcoes.map((o, i) => `${LETRAS[i]}) ${o}`).join(' | ')}
 A alternativa correta é ${correta}.
 Se houver imagens anexadas, use o que elas mostram. Não invente o que não der para ver.
-Explique em até 120 palavras, em português, de forma direta e didática, por que essa é a resposta correta.`;
+Explique em até 120 palavras, em português, de forma direta e didática, por que essa é a resposta correta e por que as outras alternativas não servem. Você pode usar **negrito** nos termos-chave e *itálico* quando ajudar; não use títulos nem listas.`;
 
     const imagens = await carregarImagens(questao);
 
