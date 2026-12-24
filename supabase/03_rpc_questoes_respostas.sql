@@ -159,7 +159,9 @@ $$;
 -- ---------------------------------------------------------------------------
 -- 3. Responder no servidor e gravar histórico
 -- ---------------------------------------------------------------------------
-create or replace function public.responder_questao_treino(
+drop function if exists public.responder_questao_treino(bigint, text);
+
+create function public.responder_questao_treino(
   p_questao_id bigint,
   p_resposta text
 )
