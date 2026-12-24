@@ -39,3 +39,7 @@ input[type='checkbox'] { accent-color: #1A4332; }
  .if-hero { border-radius: 18px; }
  .if-panel { border-radius: 16px; }
 }
+
+.if-brand-mark { display: inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:12px; background:#173d32; color:#fff; }
+.if-header a:not(:first-child), .if-header button { border-radius:9px; padding:8px 10px; }
+.if-header a:not(:first-child):hover, .if-header button:hover { background:#e5ece6; color:#173d32; }
