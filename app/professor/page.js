@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '../AuthProvider';
 import { apiFetch } from '../../lib/apiFetch';
 import { supabase } from '../../lib/supabaseClient';
+import LiberarAcesso from '../../components/LiberarAcesso';
 
 // Remove acentos e caracteres especiais do nome do arquivo para não quebrar o upload no Supabase Storage
 function sanitizeFileName(fileName) {
@@ -815,7 +816,21 @@ export default function Professor() {
             <p className="font-mono font-bold text-sm text-slate-900">✏️ Editar questão salva</p>
             <p className="text-xs text-stone-500 mt-1">Corrigir ou atualizar questões já cadastradas</p>
           </button>
+          <button onClick={() => { setModo('acesso'); setErro(''); setSucesso(''); }} className="w-full text-left border-2 border-emerald-700 rounded-xl p-4 hover:bg-emerald-50 transition">
+            <p className="font-mono font-bold text-sm text-slate-900">🔐 Liberar acesso</p>
+            <p className="text-xs text-stone-500 mt-1">Matrículas por plano, código de ativação e suspensão</p>
+          </button>
         </div>
+      </div>
+    </Shell>
+  );
+
+  // Tela: liberar acesso por plano
+  if (modo === 'acesso') return (
+    <Shell>
+      <div className="space-y-3">
+        <button onClick={() => setModo('escolher')} className="text-xs text-stone-400 font-mono underline">◂ voltar</button>
+        <LiberarAcesso />
       </div>
     </Shell>
   );

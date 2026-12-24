@@ -1,4 +1,4 @@
-import { supabaseAdmin, barrar } from '../../../lib/servidor';
+import { supabaseAdmin, autenticar } from '../../../lib/servidor';
 
 
 const LETRAS = ['A', 'B', 'C', 'D', 'E'];
@@ -19,12 +19,21 @@ async function carregarImagens(questao) {
 }
 
 export async function POST(request) {
-  const bloqueio = await barrar(request);
+  const { bloqueio, user, equipe } = await autenticar(request, { recurso: 'treino' });
   if (bloqueio) return bloqueio;
   try {
-    const { questao_id, acertou } = await request.json();
+    const { questao_id } = await request.json();
 
-    if (acertou) return Response.json({ explicacao: null });
+    if (!equipe) {
+      const { data: resposta } = await supabaseAdmin
+        .from('respostas_aluno')
+        .select('acertou')
+        .eq('user_id', user.id)
+        .eq('questao_id', questao_id)
+        .maybeSingle();
+      if (!resposta) return Response.json({ error: 'Responda a questão antes de ver a explicação.' }, { status: 403 });
+      if (resposta.acertou) return Response.json({ explicacao: null });
+    }
 
     // O texto vem do banco, nunca do navegador (evita gravar explicação falsa).
     const { data: questao } = await supabaseAdmin.from('questoes').select('*').eq('id', questao_id).single();
