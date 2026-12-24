@@ -142,6 +142,15 @@ export default function Home() {
           p_offset: offset,
         });
         if (error) {
+          // Preview antes da migration 03: a RPC antiga ainda não conhece p_offset.
+          // Usa a assinatura anterior só para não travar a revisão do PR.
+          if (offset === 0 && /p_offset|function.*listar_questoes_sem_gabarito/i.test(error.message || '')) {
+            const antiga = await supabase.rpc('listar_questoes_sem_gabarito', { p_limite: tamanhoPagina });
+            if (!antiga.error) {
+              todas.push(...(antiga.data || []));
+              break;
+            }
+          }
           setErroMsg(error.message);
           setTela('erro');
           return;
@@ -417,6 +426,7 @@ export default function Home() {
       <div className="min-h-screen bg-stone-100 flex items-center justify-center p-4">
         <div className="bg-white border-2 border-red-500 rounded-2xl p-5 max-w-md text-sm text-red-700">
           Não foi possível carregar as questões agora. Confira sua conexão e tente novamente.
+          {erroMsg && <span className="block mt-2 text-xs break-words">Detalhe: {erroMsg}</span>}
           <button
             onClick={() => window.location.reload()}
             className="mt-4 w-full bg-emerald-700 text-white text-sm font-semibold py-3 rounded-lg"
