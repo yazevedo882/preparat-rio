@@ -9,3 +9,33 @@ input[type='checkbox'] { accent-color: #1A4332; }
 @layer components {
   .card { @apply bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 shadow-[0_2px_16px_rgba(0,0,0,0.03)]; }
 }
+
+/* Editorial workspace — Questões IF */
+.if-workspace { background: #f7f7f2; color: #202923; }
+.if-shell { max-width: 1040px; }
+.if-shell > header { padding: 14px 0 18px; margin-bottom: 24px; border-color: #dce3db; }
+.if-shell > header a:first-child { color: #173d32; letter-spacing: -.045em; font-size: 1.6rem; }
+.if-tabs { gap: 6px; padding: 5px; background: #e9ede6; border-radius: 14px; width: fit-content; }
+.if-tabs button { border-radius: 10px; }
+.if-tabs button[ class*="bg-"] { background: #fff; color: #173d32; box-shadow: 0 1px 5px #173d3212; }
+.if-hero { background: linear-gradient(115deg,#e3ece1 0%,#f0f2e8 65%,#dce8dd 100%); border: 1px solid #d6e1d5; border-radius: 24px; padding: clamp(24px,5vw,48px); position: relative; overflow: hidden; }
+.if-hero::after { content: ""; position: absolute; width: 190px; height: 190px; right: -50px; top: -80px; border: 1px solid #a7bba5; border-radius: 50%; box-shadow: 0 0 0 20px #cbd9c933, 0 0 0 40px #cbd9c933; pointer-events:none; }
+.if-hero h1 { font-family: Georgia, 'Times New Roman', serif; color: #173d32; letter-spacing: -.045em; font-weight: 500; }
+.if-hero p { color: #536459; }
+.if-hero button, .if-panel button.bg-emerald-700 { background: #173d32; border-radius: 12px; }
+.if-panel { background: #fff; border: 1px solid #dfe5dc; border-radius: 22px; padding: clamp(18px,3vw,32px); box-shadow: 0 4px 22px #20332608; margin-bottom: 20px; }
+.if-panel h2 { font-family: Georgia, 'Times New Roman', serif; color: #173d32; font-size: 1.55rem; font-weight: 500; letter-spacing: -.025em; }
+.if-panel label:has(select) { background: #f8f9f5; border-color: #dce3d9; border-radius: 12px; }
+.if-panel select { color: #26382d; }
+.if-panel button:focus-visible, .if-shell button:focus-visible { outline: 2px solid #48765d; outline-offset: 3px; }
+.if-question { font-size: 1.08rem; line-height: 1.75; white-space: pre-wrap; color: #202923; }
+.if-options button { border-width: 1px; border-radius: 14px; padding: 16px; }
+.if-options button:not(:disabled):hover { background: #f0f4ed; border-color: #78927c; }
+.if-options button span:first-child { border-width: 1px; }
+.if-panel .bg-emerald-700 { background-color: #173d32; }
+@media (max-width: 640px) {
+ .if-workspace { padding: 12px; }
+ .if-shell > header { gap: 8px; }
+ .if-hero { border-radius: 18px; }
+ .if-panel { border-radius: 16px; }
+}
