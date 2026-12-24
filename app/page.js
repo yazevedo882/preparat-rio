@@ -116,6 +116,7 @@ export default function Home() {
   const [avancados, setAvancados] = useState(false);
   const [resultadoAtual, setResultadoAtual] = useState(null);
   const [respondendo, setRespondendo] = useState(false);
+  const [erroResposta, setErroResposta] = useState('');
   const [codigoAtivacao, setCodigoAtivacao] = useState('');
   const [ativando, setAtivando] = useState(false);
   const [erroAtivacao, setErroAtivacao] = useState('');
@@ -260,6 +261,7 @@ export default function Home() {
     setRespondida(false);
     setExplicacao('');
     setResultadoAtual(null);
+    setErroResposta('');
     setOrigemLista('filtro');
     setTela('quiz');
   }
@@ -287,6 +289,7 @@ export default function Home() {
     setRespondida(false);
     setExplicacao('');
     setResultadoAtual(null);
+    setErroResposta('');
     setOrigemLista('prova');
     setTela('quiz');
   }
@@ -307,6 +310,7 @@ export default function Home() {
     const letra = selecionada;
     const q = lista[indice];
     setRespondendo(true);
+    setErroResposta('');
     try {
       const { data, error } = await supabase.rpc('responder_questao_treino', {
         p_questao_id: q.id,
@@ -338,9 +342,11 @@ export default function Home() {
         setCarregandoExplicacao(false);
       }
     } catch (e) {
-      setExplicacao('Não foi possível registrar sua resposta agora. Tente novamente.');
-      setRespondida(true);
-      setResultadoAtual({ acertou: false, correta: null });
+      // Não marca como erro do aluno: a resposta nem foi registrada.
+      // Mantém a questão aberta para tentar de novo e mostra o detalhe técnico.
+      setErroResposta(e?.message || 'Não foi possível registrar sua resposta agora.');
+      setRespondida(false);
+      setResultadoAtual(null);
     }
     setRespondendo(false);
   }
@@ -350,6 +356,7 @@ export default function Home() {
     setRespondida(false);
     setExplicacao('');
     setResultadoAtual(null);
+    setErroResposta('');
     if (indice + 1 < lista.length) {
       setIndice((i) => i + 1);
     } else {
@@ -459,14 +466,7 @@ export default function Home() {
               <section className="rounded-2xl bg-emerald-50 border border-[#E4E8E1] p-6 sm:p-10 mb-5">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-600 mb-2">Banco de questões · Institutos Federais</p>
                 <h1 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#162921] mb-2">Pratique com mais clareza.</h1>
-                <p className="text-sm text-stone-600 mb-6">Monte listas personalizadas ou baixe a seleção em PDF.</p>
-                <button
-                  onClick={montarLista}
-                  disabled={totalLista === 0}
-                  className="bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-5 py-3 rounded-xl shadow-sm disabled:bg-stone-300 disabled:text-stone-500"
-                >
-                  {totalLista > 0 ? `Começar lista · ${totalLista} questõe${totalLista === 1 ? '' : 's'} →` : 'Nenhuma questão encontrada'}
-                </button>
+                <p className="text-sm text-stone-600">Escolha os filtros abaixo e gere sua lista de treino.</p>
               </section>
             )}
           </>
@@ -509,15 +509,6 @@ export default function Home() {
                 <h2 className="text-lg font-semibold">Filtrar questões</h2>
                 <p className="text-xs text-stone-500">Configure sua lista de estudos</p>
               </div>
-              <label className="flex items-center gap-1.5 text-xs text-stone-600 border border-stone-200 rounded-lg px-2.5 py-1.5">
-                Lista:
-                <select value={quantidadeLista} onChange={(e) => setQuantidadeLista(e.target.value)} className="bg-transparent font-semibold text-emerald-700">
-                  <option value="10">10</option>
-                  <option value="20">20</option>
-                  <option value="30">30</option>
-                  <option value="todas">Todas</option>
-                </select>
-              </label>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
@@ -580,10 +571,38 @@ export default function Home() {
               </div>
             )}
 
-            <div className="border-t border-stone-200 pt-4 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs text-stone-500">
-                <strong className="text-slate-900">{encontradas.length}</strong> de {questoes.length} questões
-              </span>
+            <div className="border-t border-stone-200 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <span className="text-xs text-stone-500">
+                  <strong className="text-slate-900">{encontradas.length}</strong> de {questoes.length} questões encontradas
+                </span>
+                <span className="text-xs text-stone-500">Quantidade na lista</span>
+              </div>
+              <div className="grid grid-cols-4 gap-2 mb-3" role="group" aria-label="Quantidade de questões na lista">
+                {[['10', '10'], ['20', '20'], ['30', '30'], ['todas', encontradas.length ? `Todas (${encontradas.length})` : 'Todas']].map(([valor, rotulo]) => (
+                  <button
+                    key={valor}
+                    type="button"
+                    onClick={() => setQuantidadeLista(valor)}
+                    aria-pressed={quantidadeLista === valor}
+                    className={`py-2.5 rounded-xl border text-sm font-semibold transition ${quantidadeLista === valor ? 'bg-emerald-700 border-emerald-700 text-white' : 'border-stone-300 text-stone-700 hover:border-emerald-600'}`}
+                  >
+                    {rotulo}
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={montarLista}
+                disabled={totalLista === 0}
+                className="w-full bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-5 py-3.5 rounded-xl shadow-sm disabled:bg-stone-300 disabled:text-stone-500 mb-3"
+              >
+                {totalLista > 0 ? `Gerar lista com ${totalLista} questõe${totalLista === 1 ? '' : 's'} →` : 'Nenhuma questão encontrada'}
+              </button>
+              {quantidadeLista !== 'todas' && encontradas.length > 0 && encontradas.length < Number(quantidadeLista) && (
+                <p className="text-xs text-stone-500 mb-3">Só há {encontradas.length} questões com esses filtros, então a lista vai com todas elas.</p>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs text-stone-500">Ou baixe a seleção filtrada:</span>
               {user && (
                 <div className="flex flex-wrap items-center gap-3">
                   {ehEquipe(acesso, profile) && (
@@ -601,6 +620,7 @@ export default function Home() {
                   </button>
                 </div>
               )}
+              </div>
             </div>
             {encontradas.length === 0 && (
               <p className="text-sm text-stone-500 mt-3">Nenhuma questão combina com esses filtros. Remova um filtro para ver mais opções.</p>
@@ -691,7 +711,7 @@ export default function Home() {
                 return (
                   <button
                     key={letra}
-                    onClick={() => !respondida && setSelecionada(letra)}
+                    onClick={() => { if (!respondida) { setSelecionada(letra); setErroResposta(''); } }}
                     disabled={respondida}
                     className={`w-full flex items-center gap-3 p-3 rounded-lg border-2 text-left transition ${borda}`}
                   >
@@ -703,6 +723,13 @@ export default function Home() {
                 );
               })}
             </div>
+            {erroResposta && !respondida && (
+              <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-3">
+                <p className="text-sm font-semibold text-red-700">Não foi possível registrar sua resposta.</p>
+                <p className="text-xs text-red-600 mt-1">Detalhe: {erroResposta}</p>
+                <p className="text-xs text-stone-600 mt-1">Sua alternativa continua selecionada. Toque em confirmar para tentar novamente.</p>
+              </div>
+            )}
             {!respondida && (
               <button
                 onClick={responder}
