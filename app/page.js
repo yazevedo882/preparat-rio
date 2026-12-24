@@ -8,6 +8,7 @@ import { apiFetch } from '../lib/apiFetch';
 import Header from '../components/Header';
 import Espaco, { gravar } from '../components/Espaco';
 import { gerarPdfQuestoes } from '../lib/gerarPdf';
+import { ehEquipe, temRecurso } from '../lib/acesso';
 
 const LETRAS = ['A', 'B', 'C', 'D'];
 
@@ -90,7 +91,7 @@ function Select({ label, opcoes, valor, onChange, labelFn }) {
 }
 
 export default function Home() {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, acesso, loading, recarregarAcesso } = useAuth();
   const router = useRouter();
   const [questoes, setQuestoes] = useState([]);
   const [tela, setTela] = useState('carregando'); // carregando | inativo | erro | filtros | provas-lista | quiz | resultado
@@ -113,6 +114,11 @@ export default function Home() {
   const [comGabarito, setComGabarito] = useState(false);
   const [gerandoPdf, setGerandoPdf] = useState(false);
   const [avancados, setAvancados] = useState(false);
+  const [resultadoAtual, setResultadoAtual] = useState(null);
+  const [respondendo, setRespondendo] = useState(false);
+  const [codigoAtivacao, setCodigoAtivacao] = useState('');
+  const [ativando, setAtivando] = useState(false);
+  const [erroAtivacao, setErroAtivacao] = useState('');
 
   useEffect(() => {
     if (loading) return;
@@ -122,23 +128,37 @@ export default function Home() {
       return;
     }
 
-    if (profile && profile.ativo !== true && !profile.is_professor) {
+    if (!temRecurso(acesso, 'treino', profile)) {
       setTela('inativo');
       return;
     }
 
     async function carregar() {
-      const { data, error } = await supabase
-        .from('questoes')
-        .select('*')
-        .order('id', { ascending: true });
-
-      if (error) {
-        setErroMsg(error.message);
-        setTela('erro');
-        return;
+      const todas = [];
+      const tamanhoPagina = 200;
+      for (let offset = 0; ; offset += tamanhoPagina) {
+        const { data, error } = await supabase.rpc('listar_questoes_sem_gabarito', {
+          p_limite: tamanhoPagina,
+          p_offset: offset,
+        });
+        if (error) {
+          // Preview antes da migration 03: a RPC antiga ainda não conhece p_offset.
+          // Usa a assinatura anterior só para não travar a revisão do PR.
+          if (offset === 0 && /p_offset|function.*listar_questoes_sem_gabarito/i.test(error.message || '')) {
+            const antiga = await supabase.rpc('listar_questoes_sem_gabarito', { p_limite: tamanhoPagina });
+            if (!antiga.error) {
+              todas.push(...(antiga.data || []));
+              break;
+            }
+          }
+          setErroMsg(error.message);
+          setTela('erro');
+          return;
+        }
+        todas.push(...(data || []));
+        if (!data || data.length < tamanhoPagina) break;
       }
-      setQuestoes(data || []);
+      setQuestoes(todas);
 
       // Carrega provas oficiais que já têm questões vinculadas via prova_questoes
       const { data: provasData } = await supabase
@@ -154,7 +174,7 @@ export default function Home() {
       setTela('filtros');
     }
     carregar();
-  }, [user, profile, loading]);
+  }, [user, profile, acesso, loading]);
 
   // Guarda o ponto da lista para o aluno retomar depois
   useEffect(() => {
@@ -183,6 +203,7 @@ export default function Home() {
     setSelecionada(null);
     setRespondida(false);
     setExplicacao('');
+    setResultadoAtual(null);
     setProvaAtual(salva.prova);
     setOrigemLista(salva.origem);
     setTela('quiz');
@@ -238,6 +259,7 @@ export default function Home() {
     setSelecionada(null);
     setRespondida(false);
     setExplicacao('');
+    setResultadoAtual(null);
     setOrigemLista('filtro');
     setTela('quiz');
   }
@@ -247,13 +269,14 @@ export default function Home() {
   async function iniciarProva(prova) {
     const { data, error } = await supabase
       .from('prova_questoes')
-      .select('numero, questoes(*)')
+      .select('numero, questao_id')
       .eq('prova_id', prova.id)
       .order('numero', { ascending: true });
 
     if (error || !data?.length) return;
 
-    const questoesDaProva = data.map((linha) => linha.questoes).filter(Boolean);
+    const porId = new Map(questoes.map((q) => [q.id, q]));
+    const questoesDaProva = data.map((linha) => porId.get(linha.questao_id)).filter(Boolean);
     if (!questoesDaProva.length) return;
 
     setProvaAtual(prova);
@@ -263,6 +286,7 @@ export default function Home() {
     setSelecionada(null);
     setRespondida(false);
     setExplicacao('');
+    setResultadoAtual(null);
     setOrigemLista('prova');
     setTela('quiz');
   }
@@ -271,7 +295,7 @@ export default function Home() {
     if (encontradas.length === 0) return;
     setGerandoPdf(true);
     try {
-      await gerarPdfQuestoes(encontradas, comGabarito);
+      await gerarPdfQuestoes(encontradas, comGabarito && ehEquipe(acesso, profile));
     } catch (e) {
       // ignore
     }
@@ -279,50 +303,53 @@ export default function Home() {
   }
 
   async function responder() {
-    if (respondida || !selecionada) return;
+    if (respondida || respondendo || !selecionada) return;
     const letra = selecionada;
-    setRespondida(true);
     const q = lista[indice];
-    const acertou = letra === q.correta;
-    setRespostas((r) => [...r, { acertou, assunto: q.assunto, disciplina: q.disciplina }]);
+    setRespondendo(true);
+    try {
+      const { data, error } = await supabase.rpc('responder_questao_treino', {
+        p_questao_id: q.id,
+        p_resposta: letra,
+      });
+      if (error) throw error;
+      const resultado = Array.isArray(data) ? data[0] : data;
+      if (!resultado) throw new Error('Resposta não registrada.');
 
-    // Só busca explicação se ERROU
-    {
-      // Usa cache do banco (explicacao ou explicacao_gerada)
-      if (q.explicacao || q.explicacao_gerada) {
-        setExplicacao(q.explicacao || q.explicacao_gerada);
-        return;
+      setResultadoAtual(resultado);
+      setRespondida(true);
+      setRespostas((r) => [...r, { acertou: resultado.acertou, assunto: q.assunto, disciplina: q.disciplina }]);
+
+      if (resultado.explicacao) {
+        setExplicacao(resultado.explicacao);
+      } else if (!resultado.acertou) {
+        setCarregandoExplicacao(true);
+        try {
+          const resp = await apiFetch('/api/explicacao', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ questao_id: q.id }),
+          });
+          const dados = await resp.json();
+          setExplicacao(dados.explicacao || 'Não foi possível gerar a explicação agora.');
+        } catch (e) {
+          setExplicacao('Não foi possível gerar a explicação agora.');
+        }
+        setCarregandoExplicacao(false);
       }
-      setCarregandoExplicacao(true);
-      try {
-        const resp = await apiFetch('/api/explicacao', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            questao_id: q.id,
-            enunciado: q.enunciado,
-            opcoes: q.opcoes,
-            correta: q.correta,
-            disciplina: q.disciplina,
-            assunto: q.assunto,
-            acertou,
-          }),
-        });
-        const data = await resp.json();
-        // Salva no objeto local para não buscar de novo se voltar
-        q.explicacao_gerada = data.explicacao;
-        setExplicacao(data.explicacao || 'Não foi possível gerar a explicação agora.');
-      } catch (e) {
-        setExplicacao('Não foi possível gerar a explicação agora.');
-      }
-      setCarregandoExplicacao(false);
+    } catch (e) {
+      setExplicacao('Não foi possível registrar sua resposta agora. Tente novamente.');
+      setRespondida(true);
+      setResultadoAtual({ acertou: false, correta: null });
     }
+    setRespondendo(false);
   }
 
   function proxima() {
     setSelecionada(null);
     setRespondida(false);
     setExplicacao('');
+    setResultadoAtual(null);
     if (indice + 1 < lista.length) {
       setIndice((i) => i + 1);
     } else {
@@ -352,10 +379,37 @@ export default function Home() {
     return (
       <div className="min-h-screen bg-stone-100 flex items-center justify-center p-4">
         <div className="bg-white border border-stone-200 rounded-2xl p-5 max-w-md text-center">
-          <p className="text-sm uppercase tracking-wider text-stone-400 mb-2">Acesso suspenso</p>
+          <p className="text-sm uppercase tracking-wider text-stone-400 mb-2">Acesso aguardando liberação</p>
           <p className="text-sm text-stone-700 mb-4">
-            Sua conta está temporariamente desativada. Entre em contato com a professora para reativar o acesso.
+            Sua conta ainda não tem um plano ativo. Se você recebeu um código de ativação, digite abaixo.
           </p>
+          <form
+            className="space-y-2 mb-4"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setAtivando(true);
+              setErroAtivacao('');
+              const { error } = await supabase.rpc('resgatar_codigo_ativacao', { p_codigo: codigoAtivacao });
+              if (error) {
+                setErroAtivacao(error.message || 'Código inválido ou já utilizado.');
+                setAtivando(false);
+                return;
+              }
+              await recarregarAcesso();
+              window.location.reload();
+            }}
+          >
+            <input
+              value={codigoAtivacao}
+              onChange={(e) => setCodigoAtivacao(e.target.value)}
+              placeholder="Código de ativação"
+              className="w-full border border-stone-300 rounded-lg px-3 py-2.5 text-sm text-center uppercase"
+            />
+            {erroAtivacao && <p className="text-xs text-red-600">{erroAtivacao}</p>}
+            <button disabled={ativando || !codigoAtivacao.trim()} className="w-full bg-emerald-700 text-white text-sm font-semibold py-2.5 rounded-lg disabled:bg-stone-300">
+              {ativando ? 'Ativando...' : 'Ativar acesso'}
+            </button>
+          </form>
           <button
             onClick={async () => { await supabase.auth.signOut(); router.replace('/login'); }}
             className="text-xs underline text-stone-400"
@@ -372,6 +426,7 @@ export default function Home() {
       <div className="min-h-screen bg-stone-100 flex items-center justify-center p-4">
         <div className="bg-white border-2 border-red-500 rounded-2xl p-5 max-w-md text-sm text-red-700">
           Não foi possível carregar as questões agora. Confira sua conexão e tente novamente.
+          {erroMsg && <span className="block mt-2 text-xs break-words">Detalhe: {erroMsg}</span>}
           <button
             onClick={() => window.location.reload()}
             className="mt-4 w-full bg-emerald-700 text-white text-sm font-semibold py-3 rounded-lg"
@@ -531,10 +586,12 @@ export default function Home() {
               </span>
               {user && (
                 <div className="flex flex-wrap items-center gap-3">
-                  <label className="flex items-center gap-2 text-xs text-stone-600">
-                    <input type="checkbox" checked={comGabarito} onChange={(e) => setComGabarito(e.target.checked)} />
-                    Com gabarito
-                  </label>
+                  {ehEquipe(acesso, profile) && (
+                    <label className="flex items-center gap-2 text-xs text-stone-600">
+                      <input type="checkbox" checked={comGabarito} onChange={(e) => setComGabarito(e.target.checked)} />
+                      Com gabarito
+                    </label>
+                  )}
                   <button
                     onClick={baixarPdf}
                     disabled={encontradas.length === 0 || gerandoPdf}
@@ -551,7 +608,7 @@ export default function Home() {
           </div>
         )}
 
-        {tela === 'filtros' && user && (
+        {tela === 'filtros' && user && temRecurso(acesso, 'cronograma', profile) && (
           <Espaco
             userId={user.id}
             onRetomar={retomar}
@@ -619,7 +676,7 @@ export default function Home() {
                 let bolha = letra === selecionada ? 'bg-slate-900 border-slate-900 text-white' : 'border-slate-900 text-slate-900';
                 let texto = 'text-slate-900';
                 if (respondida) {
-                  if (letra === lista[indice].correta) {
+                  if (letra === resultadoAtual?.correta) {
                     borda = 'border-emerald-600 bg-emerald-50';
                     bolha = 'bg-emerald-600 border-emerald-600 text-white';
                   } else if (letra === selecionada) {
@@ -649,18 +706,18 @@ export default function Home() {
             {!respondida && (
               <button
                 onClick={responder}
-                disabled={!selecionada}
+                disabled={!selecionada || respondendo}
                 className="w-full bg-emerald-700 text-white text-sm font-semibold py-3 rounded-lg disabled:bg-stone-300 disabled:text-stone-500 transition"
               >
-                {selecionada ? `Confirmar alternativa ${selecionada}` : 'Escolha uma alternativa'}
+                {respondendo ? 'Registrando...' : selecionada ? `Confirmar alternativa ${selecionada}` : 'Escolha uma alternativa'}
               </button>
             )}
             {respondida && (
               <div className="border-t border-stone-200 pt-4">
-                <p className={`text-sm font-bold mb-2 ${selecionada === lista[indice].correta ? 'text-emerald-700' : 'text-red-600'}`}>
-                  {selecionada === lista[indice].correta
+                <p className={`text-sm font-bold mb-2 ${resultadoAtual?.acertou ? 'text-emerald-700' : 'text-red-600'}`}>
+                  {resultadoAtual?.acertou
                     ? '✓ Você acertou!'
-                    : `✗ Você errou. Resposta correta: ${lista[indice].correta}`}
+                    : `✗ Você errou.${resultadoAtual?.correta ? ` Resposta correta: ${resultadoAtual.correta}` : ''}`}
                 </p>
                 <div className="bg-stone-50 border border-stone-200 rounded-lg p-3 mb-4 min-h-[3rem]">
                   <p className="text-xs uppercase tracking-wider text-stone-400 mb-1">Explicação</p>

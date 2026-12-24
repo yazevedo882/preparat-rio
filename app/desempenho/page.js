@@ -5,9 +5,10 @@ import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../AuthProvider';
 import { CORES } from '../../lib/cronograma';
 import Header from '../../components/Header';
+import { temRecurso } from '../../lib/acesso';
 
 export default function Desempenho() {
-  const { user, loading } = useAuth();
+  const { user, profile, acesso, loading } = useAuth();
   const [dados, setDados] = useState(null);
 
   useEffect(() => {
@@ -16,6 +17,10 @@ export default function Desempenho() {
     supabase.from('qif_estudos').select('agenda, relatorios').eq('user_id', user.id).maybeSingle()
       .then(({ data, error }) => setDados(error ? { erro: true } : data || {}));
   }, [user, loading]);
+
+  if (!loading && user && !temRecurso(acesso, 'relatorio', profile)) {
+    return <main className="max-w-3xl mx-auto p-4"><Header /><div className="card text-sm">Seu plano não inclui relatório e desempenho.</div></main>;
+  }
 
   const relatorios = dados?.relatorios || [];
   const ultimo = relatorios[relatorios.length - 1];

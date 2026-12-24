@@ -6,6 +6,7 @@ import Header from '../../components/Header';
 import { useAuth } from '../AuthProvider';
 import { apiFetch } from '../../lib/apiFetch';
 import { supabase } from '../../lib/supabaseClient';
+import { temRecurso } from '../../lib/acesso';
 
 const CHAVE_JOB = 'qif_job_analise_erros';
 
@@ -56,7 +57,7 @@ function Markdown({ texto }) {
 }
 
 export default function AnaliseErros() {
-  const { user, loading } = useAuth();
+  const { user, profile, acesso, loading } = useAuth();
   const [prova, setProva] = useState(null);
   const [gabarito, setGabarito] = useState(null);
   const [minhas, setMinhas] = useState(null);
@@ -66,6 +67,7 @@ export default function AnaliseErros() {
   const [erro, setErro] = useState('');
   const [resultado, setResultado] = useState(null);
   const [mostrarErros, setMostrarErros] = useState(false);
+  const podeRelatorio = temRecurso(acesso, 'relatorio', profile);
 
   function acompanhar(jobId) {
     const t = setInterval(async () => {
@@ -86,12 +88,13 @@ export default function AnaliseErros() {
 
   // Retoma a análise se a página for recarregada
   useEffect(() => {
+    if (!loading && !podeRelatorio) return;
     const id = localStorage.getItem(CHAVE_JOB);
     if (!id) return;
     setEtapa('Retomando análise em andamento...');
     const t = acompanhar(id);
     return () => clearInterval(t);
-  }, []);
+  }, [loading, podeRelatorio]);
 
   async function subir(arquivo, papel) {
     const path = `analise-${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${sanitizeFileName(arquivo.name)}`;
@@ -101,6 +104,7 @@ export default function AnaliseErros() {
   }
 
   async function analisar() {
+    if (!podeRelatorio) { setErro('Seu plano não inclui análise de erros.'); return; }
     setErro(''); setResultado(null);
     if (!prova) { setErro('Envie o PDF da prova.'); return; }
     try {
@@ -143,6 +147,15 @@ export default function AnaliseErros() {
       <main className="max-w-xl mx-auto p-4">
         <Header />
         <p className="text-sm">Entre na sua conta para analisar uma prova em PDF. <Link href="/login" className="underline">Entrar</Link></p>
+      </main>
+    );
+  }
+
+  if (!loading && user && !podeRelatorio) {
+    return (
+      <main className="max-w-xl mx-auto p-4">
+        <Header />
+        <div className="card text-sm">Seu plano não inclui análise de erros e relatório.</div>
       </main>
     );
   }

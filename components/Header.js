@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { useAuth } from '../app/AuthProvider';
 import { supabase } from '../lib/supabaseClient';
+import { ehEquipe, temRecurso } from '../lib/acesso';
 
 export default function Header() {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, acesso, loading } = useAuth();
 
   async function sair() {
     await supabase.auth.signOut();
@@ -24,8 +25,9 @@ export default function Header() {
         <div className="flex flex-wrap items-center gap-4">
           {user ? (
             <>
-              <Link href="/analise-erros" className={link}>Analisar prova</Link>
-              {profile?.is_professor && <Link href="/professor" className={link}>Área do professor</Link>}
+              {temRecurso(acesso, 'relatorio', profile) && <Link href="/analise-erros" className={link}>Analisar prova</Link>}
+              {temRecurso(acesso, 'relatorio', profile) && <Link href="/desempenho" className={link}>Desempenho</Link>}
+              {ehEquipe(acesso, profile) && <Link href="/professor" className={link}>Área do professor</Link>}
               <button onClick={sair} className={link}>Sair</button>
             </>
           ) : (

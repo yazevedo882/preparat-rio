@@ -1,4 +1,4 @@
-import { supabaseAdmin, barrar } from '../../../lib/servidor';
+import { supabaseAdmin, autenticar } from '../../../lib/servidor';
 import { jsonrepair } from 'jsonrepair';
 import { waitUntil } from '@vercel/functions';
 
@@ -188,14 +188,14 @@ async function processarExtracao(jobId, { texto, pdfPath, imagePaths }) {
 }
 
 export async function POST(request) {
-  const bloqueio = await barrar(request, { professor: true });
+  const { bloqueio, user } = await autenticar(request, { professor: true });
   if (bloqueio) return bloqueio;
   try {
     const body = await request.json();
 
     const { data: job, error } = await supabaseAdmin
       .from('extracoes')
-      .insert({ status: 'processando' })
+      .insert({ status: 'processando', user_id: user.id })
       .select('id')
       .single();
     if (error) throw new Error(error.message);
