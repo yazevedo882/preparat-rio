@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabaseClient';
 import { useAuth } from './AuthProvider';
 import { apiFetch } from '../lib/apiFetch';
 import Header from '../components/Header';
+import Espaco, { gravar } from '../components/Espaco';
 import { gerarPdfQuestoes } from '../lib/gerarPdf';
 
 const LETRAS = ['A', 'B', 'C', 'D'];
@@ -154,6 +155,38 @@ export default function Home() {
     }
     carregar();
   }, [user, profile, loading]);
+
+  // Guarda o ponto da lista para o aluno retomar depois
+  useEffect(() => {
+    if (!user || (tela !== 'quiz' && tela !== 'resultado')) return;
+    const proximo = respostas.length;
+    const acabou = tela === 'resultado' || proximo >= lista.length;
+    gravar(`qif-continuar-${user.id}`, acabou ? null : {
+      ids: lista.map((q) => q.id),
+      indice: proximo,
+      respostas,
+      origem: origemLista,
+      prova: origemLista === 'prova' ? provaAtual : null,
+      nome: origemLista === 'prova' ? provaAtual?.titulo : 'Lista personalizada',
+    });
+  }, [tela, respostas, lista]);
+
+  function retomar(salva) {
+    const itens = salva.ids.map((id) => questoes.find((q) => q.id === id));
+    if (itens.some((q) => !q)) {
+      gravar(`qif-continuar-${user.id}`, null);
+      return montarLista();
+    }
+    setLista(itens);
+    setIndice(salva.indice);
+    setRespostas(salva.respostas);
+    setSelecionada(null);
+    setRespondida(false);
+    setExplicacao('');
+    setProvaAtual(salva.prova);
+    setOrigemLista(salva.origem);
+    setTela('quiz');
+  }
 
   const institutos = ['Todos', ...opcoesUnicas(questoes.map((q) => q.instituto))];
   const anos = ['Todos', ...new Set(questoes.map((q) => q.ano).filter(Boolean))].sort((a, b) =>
@@ -516,6 +549,15 @@ export default function Home() {
               <p className="text-sm text-stone-500 mt-3">Nenhuma questão combina com esses filtros. Remova um filtro para ver mais opções.</p>
             )}
           </div>
+        )}
+
+        {tela === 'filtros' && user && (
+          <Espaco
+            userId={user.id}
+            onRetomar={retomar}
+            onProvas={() => setTela('provas-lista')}
+            onQuestoes={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          />
         )}
 
         {tela === 'quiz' && lista[indice] && (
