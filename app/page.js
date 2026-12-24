@@ -351,12 +351,12 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen flex items-start justify-center p-4">
-      <div className="w-full max-w-3xl">
+    <div className="if-workspace min-h-screen flex items-start justify-center p-4">
+      <div className="if-shell w-full max-w-3xl">
         <Header />
         {(tela === 'filtros' || tela === 'provas-lista') && (
           <>
-            <nav className="flex gap-1.5 mb-5">
+            <nav className="if-tabs flex gap-1.5 mb-5">
               {[['filtros', 'Questões'], ['provas-lista', 'Provas']].map(([id, nome]) => (
                 <button
                   key={id}
@@ -368,9 +368,9 @@ export default function Home() {
               ))}
             </nav>
             {tela === 'filtros' && (
-              <section className="rounded-2xl bg-emerald-50 border border-[#E4E8E1] p-6 sm:p-10 mb-5">
+              <section className="if-hero rounded-2xl bg-emerald-50 border border-[#E4E8E1] p-6 sm:p-10 mb-5">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-600 mb-2">Banco de questões · Institutos Federais</p>
-                <h1 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#162921] mb-2">Pratique com mais clareza.</h1>
+                <h1 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#162921] mb-2">Seu espaço de estudos.</h1>
                 <p className="text-sm text-stone-600 mb-6">Monte listas personalizadas ou baixe a seleção em PDF.</p>
                 <button
                   onClick={montarLista}
@@ -385,7 +385,7 @@ export default function Home() {
         )}
 
         {tela === 'provas-lista' && (
-          <div className="card">
+          <div className="card if-panel">
             <p className="text-sm text-stone-600 mb-4">Escolha uma prova cadastrada para resolver na ordem original. Confira a disciplina e o total de questões antes de começar.</p>
             {provas.length === 0 ? (
               <div className="text-center py-6">
@@ -569,8 +569,8 @@ export default function Home() {
                   className="w-full max-w-xs mx-auto my-3 rounded-lg border border-stone-200"
                 />
               ))}
-            <p className="text-sm text-slate-900 mb-4 leading-relaxed">{lista[indice].enunciado}</p>
-            <div className="space-y-2 mb-4">
+            <p className="if-question text-sm text-slate-900 mb-4 leading-relaxed">{lista[indice].enunciado}</p>
+            <div className="if-options space-y-2 mb-4">
               {lista[indice].opcoes.map((opcao, i) => {
                 const letra = LETRAS[i];
                 let borda = letra === selecionada ? 'border-slate-900 bg-stone-50' : 'border-stone-300';
