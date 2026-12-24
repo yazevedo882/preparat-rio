@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Prova from './Prova';
+import { CORES } from '../lib/cronograma';
 import { supabase } from '../lib/supabaseClient';
 
 const iso = (d) => d.toLocaleDateString('sv');
@@ -75,6 +77,7 @@ export default function Espaco({ userId, onRetomar, onProvas, onQuestoes }) {
 
   return (
     <div className="mt-5 space-y-5">
+      <Prova userId={userId} />
       {salva && (
         <section className="card flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -101,7 +104,7 @@ export default function Espaco({ userId, onRetomar, onProvas, onQuestoes }) {
             <button key={d} onClick={() => setDia(d)} aria-pressed={d === dia}
               className={`h-11 rounded-lg border ${d === dia ? 'border-emerald-700 bg-emerald-50' : 'border-transparent'} ${d === iso(hoje) ? 'font-bold text-emerald-700' : ''}`}>
               {i + 1}
-              <span className={`block mx-auto w-1.5 h-1.5 rounded-full ${agenda.some((a) => a.data === d) ? 'bg-emerald-700' : ''}`} />
+              <span className="block mx-auto w-1.5 h-1.5 rounded-full" style={{ background: agenda.filter((a) => a.data === d).map((a) => CORES[a.area] || '#1A4332')[0] }} />
             </button>
           ))}
         </div>
@@ -111,7 +114,7 @@ export default function Espaco({ userId, onRetomar, onProvas, onQuestoes }) {
             <div key={a.id} className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={a.feita} aria-label={`Concluir ${a.texto}`}
                 disabled={!carregado} onChange={() => salvarAgenda(agenda.map((x) => x.id === a.id ? { ...x, feita: !x.feita } : x))} />
-              <span className={`flex-1 ${a.feita ? 'line-through text-stone-400' : ''}`}>{a.texto}</span>
+              <Link href="/desempenho" className={`flex-1 rounded-lg px-2 py-1 text-white ${a.feita ? 'line-through opacity-50' : ''}`} style={{ background: CORES[a.area] || '#1A4332' }}>{a.texto}</Link>
               <button disabled={!carregado} onClick={() => salvarAgenda(agenda.filter((x) => x.id !== a.id))} aria-label={`Excluir ${a.texto}`} className="px-2 text-stone-500">×</button>
             </div>
           ))}
