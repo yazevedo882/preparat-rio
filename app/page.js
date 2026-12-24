@@ -10,7 +10,7 @@ import Espaco, { gravar } from '../components/Espaco';
 import { gerarPdfQuestoes } from '../lib/gerarPdf';
 import { ehEquipe, temRecurso } from '../lib/acesso';
 
-const LETRAS = ['A', 'B', 'C', 'D'];
+const LETRAS = ['A', 'B', 'C', 'D', 'E'];
 
 const LABEL_PADRAO = {
   contexto_cotidiano: 'Contextualização cotidiana',
@@ -113,6 +113,7 @@ export default function Home() {
   const [respostas, setRespostas] = useState([]);
   const [comGabarito, setComGabarito] = useState(false);
   const [gerandoPdf, setGerandoPdf] = useState(false);
+  const [erroPdf, setErroPdf] = useState('');
   const [avancados, setAvancados] = useState(false);
   const [resultadoAtual, setResultadoAtual] = useState(null);
   const [respondendo, setRespondendo] = useState(false);
@@ -297,10 +298,26 @@ export default function Home() {
   async function baixarPdf() {
     if (encontradas.length === 0) return;
     setGerandoPdf(true);
+    setErroPdf('');
     try {
-      await gerarPdfQuestoes(encontradas, comGabarito && ehEquipe(acesso, profile));
+      const querGabarito = comGabarito && ehEquipe(acesso, profile);
+      let questoesPdf = encontradas;
+      if (querGabarito) {
+        // A listagem do aluno não traz gabarito. Para o PDF da professora,
+        // busca só as respostas das questões selecionadas, via RPC de equipe.
+        const { data, error } = await supabase.rpc('gabarito_questoes_equipe', {
+          p_ids: encontradas.map((q) => q.id),
+        });
+        if (error) throw error;
+        const gabarito = new Map((data || []).map((linha) => [linha.id, linha.correta]));
+        questoesPdf = encontradas.map((q) => ({ ...q, correta: gabarito.get(q.id) }));
+        if (questoesPdf.some((q) => !q.correta)) {
+          throw new Error('Não foi possível carregar o gabarito de todas as questões do PDF.');
+        }
+      }
+      await gerarPdfQuestoes(questoesPdf, querGabarito);
     } catch (e) {
-      // ignore
+      setErroPdf(e?.message || 'Não foi possível gerar o PDF agora.');
     }
     setGerandoPdf(false);
   }
@@ -622,6 +639,9 @@ export default function Home() {
               )}
               </div>
             </div>
+            {erroPdf && (
+              <p className="text-sm text-red-600 mt-3">PDF: {erroPdf}</p>
+            )}
             {encontradas.length === 0 && (
               <p className="text-sm text-stone-500 mt-3">Nenhuma questão combina com esses filtros. Remova um filtro para ver mais opções.</p>
             )}
