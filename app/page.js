@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from './AuthProvider';
@@ -76,21 +75,16 @@ function mesmoValor(a, b, rotuloFn) {
 }
 
 function Select({ label, opcoes, valor, onChange, labelFn }) {
+  const ativo = valor !== 'Todos';
   return (
-    <div>
-      <label className="block text-xs font-mono uppercase tracking-wider text-stone-500 mb-1">{label}</label>
-      <select
-        value={valor}
-        onChange={onChange}
-        className="w-full border border-stone-300 rounded-lg p-2.5 bg-stone-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
-      >
+    <label className={`block min-w-0 rounded-xl border px-3.5 py-2.5 transition-colors focus-within:border-emerald-700 ${ativo ? 'bg-emerald-50 border-emerald-300' : 'bg-white border-stone-200 hover:border-stone-300'}`}>
+      <span className="block text-xs text-stone-500">{label}</span>
+      <select value={valor} onChange={onChange} className="w-full bg-transparent text-sm font-medium text-slate-900 cursor-pointer">
         {opcoes.map((o) => (
-          <option key={o} value={o}>
-            {labelFn ? labelFn(o) : o}
-          </option>
+          <option key={o} value={o}>{labelFn ? labelFn(o) : o}</option>
         ))}
       </select>
-    </div>
+    </label>
   );
 }
 
@@ -117,6 +111,7 @@ export default function Home() {
   const [respostas, setRespostas] = useState([]);
   const [comGabarito, setComGabarito] = useState(false);
   const [gerandoPdf, setGerandoPdf] = useState(false);
+  const [avancados, setAvancados] = useState(false);
 
   useEffect(() => {
     if (loading) return;
@@ -315,7 +310,7 @@ export default function Home() {
   if (tela === 'carregando') {
     return (
       <div className="min-h-screen bg-stone-100 flex items-center justify-center p-4">
-        <p className="text-sm font-mono text-stone-400 uppercase tracking-wider">Carregando banco de questões...</p>
+        <p className="text-sm text-stone-400 uppercase tracking-wider">Carregando banco de questões...</p>
       </div>
     );
   }
@@ -323,8 +318,8 @@ export default function Home() {
   if (tela === 'inativo') {
     return (
       <div className="min-h-screen bg-stone-100 flex items-center justify-center p-4">
-        <div className="bg-white border-2 border-slate-900 rounded-2xl p-5 max-w-md text-center">
-          <p className="text-sm font-mono uppercase tracking-wider text-stone-400 mb-2">Acesso suspenso</p>
+        <div className="bg-white border border-stone-200 rounded-2xl p-5 max-w-md text-center">
+          <p className="text-sm uppercase tracking-wider text-stone-400 mb-2">Acesso suspenso</p>
           <p className="text-sm text-stone-700 mb-4">
             Sua conta está temporariamente desativada. Entre em contato com a professora para reativar o acesso.
           </p>
@@ -346,9 +341,9 @@ export default function Home() {
           Não foi possível carregar as questões agora. Confira sua conexão e tente novamente.
           <button
             onClick={() => window.location.reload()}
-            className="mt-4 w-full bg-slate-900 text-white font-mono uppercase tracking-wider text-sm font-bold py-3 rounded-lg"
+            className="mt-4 w-full bg-emerald-700 text-white text-sm font-semibold py-3 rounded-lg"
           >
-            Tentar novamente ▸
+            Tentar novamente
           </button>
         </div>
       </div>
@@ -356,44 +351,48 @@ export default function Home() {
   }
 
   return (
-    <div className="if-workspace min-h-screen flex items-start justify-center p-4">
-      <div className="if-shell w-full max-w-md">
+    <div className="min-h-screen flex items-start justify-center p-4">
+      <div className="w-full max-w-3xl">
         <Header />
-        <div className="if-heading text-center mb-4">
-          <h1 className="font-mono text-2xl font-bold tracking-widest text-slate-900">QUESTÕES IF</h1>
-          <p className="text-xs text-stone-500 mt-1">banco de questões · institutos federais</p>
-        </div>
-
         {(tela === 'filtros' || tela === 'provas-lista') && (
-          <div className="if-tabs flex gap-2 mb-3">
-            <button
-              onClick={() => setTela('filtros')}
-              className={`flex-1 font-mono uppercase tracking-wider text-xs font-bold py-2 rounded-lg border-2 transition ${
-                tela === 'filtros' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-900 border-slate-900'
-              }`}
-            >
-              Questões
-            </button>
-            <button
-              onClick={() => setTela('provas-lista')}
-              className={`flex-1 font-mono uppercase tracking-wider text-xs font-bold py-2 rounded-lg border-2 transition ${
-                tela === 'provas-lista' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-900 border-slate-900'
-              }`}
-            >
-              Provas
-            </button>
-          </div>
+          <>
+            <nav className="flex gap-1.5 mb-5">
+              {[['filtros', 'Questões'], ['provas-lista', 'Provas']].map(([id, nome]) => (
+                <button
+                  key={id}
+                  onClick={() => setTela(id)}
+                  className={`px-4 py-2 rounded-full text-sm ${tela === id ? 'bg-[#E6ECE8] text-emerald-700 font-semibold' : 'text-stone-500 font-medium hover:bg-stone-100'}`}
+                >
+                  {nome}
+                </button>
+              ))}
+            </nav>
+            {tela === 'filtros' && (
+              <section className="rounded-2xl bg-emerald-50 border border-[#E4E8E1] p-6 sm:p-10 mb-5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-600 mb-2">Banco de questões · Institutos Federais</p>
+                <h1 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#162921] mb-2">Pratique com mais clareza.</h1>
+                <p className="text-sm text-stone-600 mb-6">Monte listas personalizadas ou baixe a seleção em PDF.</p>
+                <button
+                  onClick={montarLista}
+                  disabled={totalLista === 0}
+                  className="bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-5 py-3 rounded-xl shadow-sm disabled:bg-stone-300 disabled:text-stone-500"
+                >
+                  {totalLista > 0 ? `Começar lista · ${totalLista} questõe${totalLista === 1 ? '' : 's'} →` : 'Nenhuma questão encontrada'}
+                </button>
+              </section>
+            )}
+          </>
         )}
 
         {tela === 'provas-lista' && (
-          <div className="if-panel bg-white border-2 border-slate-900 rounded-2xl p-5">
+          <div className="card">
             <p className="text-sm text-stone-600 mb-4">Escolha uma prova cadastrada para resolver na ordem original. Confira a disciplina e o total de questões antes de começar.</p>
             {provas.length === 0 ? (
               <div className="text-center py-6">
                 <p className="text-sm font-bold text-slate-900 mb-2">Nenhuma prova completa por aqui ainda</p>
                 <p className="text-sm text-stone-500 mb-4">Enquanto novas provas são cadastradas, você pode treinar com questões filtradas por disciplina e assunto.</p>
-                <button onClick={() => setTela('filtros')} className="bg-emerald-700 text-white font-mono uppercase tracking-wider text-sm font-bold py-3 px-5 rounded-lg">
-                  Treinar questões ▸
+                <button onClick={() => setTela('filtros')} className="bg-emerald-700 text-white text-sm font-semibold py-3 px-5 rounded-lg">
+                  Treinar questões
                 </button>
               </div>
             ) : (
@@ -405,7 +404,7 @@ export default function Home() {
                     className="w-full text-left border border-stone-200 rounded-xl p-3 hover:bg-stone-50 transition"
                   >
                     <p className="text-sm font-bold text-slate-900">{p.titulo}</p>
-                    <p className="text-xs font-mono text-stone-400 mt-1">
+                    <p className="text-xs text-stone-400 mt-1">
                       {p.instituto} · {p.ano} · {p.disciplina} · {p.total} questõe{p.total === 1 ? '' : 's'}
                     </p>
                   </button>
@@ -416,21 +415,55 @@ export default function Home() {
         )}
 
         {tela === 'filtros' && (
-          <div className="if-panel bg-white border-2 border-slate-900 rounded-2xl p-5">
-            <p className="text-sm text-stone-600 mb-4">Monte sua lista de questões escolhendo os filtros abaixo.</p>
-            <div className="grid grid-cols-2 gap-3 mb-3">
+          <div className="card">
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div>
+                <h2 className="text-lg font-semibold">Filtrar questões</h2>
+                <p className="text-xs text-stone-500">Configure sua lista de estudos</p>
+              </div>
+              <label className="flex items-center gap-1.5 text-xs text-stone-600 border border-stone-200 rounded-lg px-2.5 py-1.5">
+                Lista:
+                <select value={quantidadeLista} onChange={(e) => setQuantidadeLista(e.target.value)} className="bg-transparent font-semibold text-emerald-700">
+                  <option value="10">10</option>
+                  <option value="20">20</option>
+                  <option value="30">30</option>
+                  <option value="todas">Todas</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
               <Select label="Instituto" opcoes={institutos} valor={filtros.instituto} onChange={(e) => atualizarFiltro('instituto', e.target.value)} />
               <Select label="Ano" opcoes={anos.map(String)} valor={String(filtros.ano)} onChange={(e) => atualizarFiltro('ano', e.target.value)} />
               <Select label="Disciplina" opcoes={disciplinas} valor={filtros.disciplina} onChange={(e) => atualizarFiltro('disciplina', e.target.value)} />
               <Select label="Assunto" opcoes={assuntos} valor={filtros.assunto} onChange={(e) => atualizarFiltro('assunto', e.target.value)} />
             </div>
 
-            {/* ── Filtros de Padrão e Dificuldade (só aparecem se há questões classificadas) ── */}
-            {(padroesExistentes.length > 1 || dificuldadesExistentes.length > 1) && (
-              <div className="border border-stone-200 rounded-xl p-3 mb-3 space-y-3 bg-stone-50">
-                <p className="text-xs font-mono uppercase tracking-wider text-stone-400">Filtros avançados</p>
-                <div className="grid grid-cols-2 gap-3">
-                  {padroesExistentes.length > 1 && (
+            {dificuldadesExistentes.length > 1 && (
+              <div className="mb-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-2">Dificuldade</p>
+                <div className="flex flex-wrap gap-2">
+                  {dificuldadesExistentes.map((d) => (
+                    <button
+                      key={d}
+                      onClick={() => atualizarFiltro('dificuldade', d)}
+                      aria-pressed={filtros.dificuldade === d}
+                      className={`px-4 py-1.5 rounded-full text-xs font-medium border ${filtros.dificuldade === d ? 'bg-emerald-700 border-emerald-700 text-white' : 'border-stone-200 text-stone-700 hover:border-stone-300'}`}
+                    >
+                      {d === 'Todos' ? 'Todas' : d}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {padroesExistentes.length > 1 && (
+              <div className="mb-4">
+                <button onClick={() => setAvancados(!avancados)} aria-expanded={avancados} className="text-xs font-medium text-stone-600 py-1">
+                  {avancados ? '▴' : '▾'} Filtros avançados (padrão da questão)
+                </button>
+                {avancados && (
+                  <div className="mt-2">
                     <Select
                       label="Padrão"
                       opcoes={padroesExistentes}
@@ -438,21 +471,13 @@ export default function Home() {
                       onChange={(e) => atualizarFiltro('padrao', e.target.value)}
                       labelFn={(v) => v === 'Todos' ? 'Todos' : rotuloPadrao(v)}
                     />
-                  )}
-                  {dificuldadesExistentes.length > 1 && (
-                    <Select
-                      label="Dificuldade"
-                      opcoes={dificuldadesExistentes}
-                      valor={filtros.dificuldade}
-                      onChange={(e) => atualizarFiltro('dificuldade', e.target.value)}
-                    />
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             )}
 
             {filtrosAtivos.length > 0 && (
-              <div className="flex flex-wrap gap-2 mb-3">
+              <div className="flex flex-wrap gap-2 mb-4">
                 {filtrosAtivos.map(([campo, valor]) => (
                   <button
                     key={campo}
@@ -463,80 +488,43 @@ export default function Home() {
                     {ROTULOS_FILTRO[campo]}: {campo === 'padrao' ? rotuloPadrao(valor) : valor} ×
                   </button>
                 ))}
-                <button onClick={limparFiltros} className="text-xs underline text-stone-500 px-1 py-1.5">
-                  Limpar filtros
-                </button>
+                <button onClick={limparFiltros} className="text-xs underline text-stone-500 px-1">Limpar filtros</button>
               </div>
             )}
 
-            <div className="border-t border-stone-200 mt-4 pt-4">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm text-stone-600">
-                  <span className="font-bold text-slate-900">{encontradas.length}</span> questõe{encontradas.length === 1 ? '' : 's'} encontrada{encontradas.length === 1 ? '' : 's'}
-                </span>
-                <label className="text-xs text-stone-500 flex items-center gap-2">
-                  Lista com
-                  <select
-                    value={quantidadeLista}
-                    onChange={(e) => setQuantidadeLista(e.target.value)}
-                    className="border border-stone-300 rounded-lg px-2 py-1.5 bg-stone-50 text-sm text-slate-900"
-                  >
-                    <option value="10">10</option>
-                    <option value="20">20</option>
-                    <option value="30">30</option>
-                    <option value="todas">Todas</option>
-                  </select>
-                </label>
-              </div>
-              {encontradas.length === 0 && (
-                <p className="text-sm text-stone-500 bg-stone-50 border border-stone-200 rounded-lg p-3 mt-3">
-                  Nenhuma questão combina com esses filtros. Remova um filtro ou limpe todos para ver mais opções.
-                </p>
-              )}
-            </div>
-            <button
-              onClick={montarLista}
-              disabled={totalLista === 0}
-              className="w-full mt-4 bg-emerald-700 text-white font-mono uppercase tracking-wider text-sm font-bold py-3 rounded-lg disabled:bg-stone-300 disabled:text-stone-500 transition"
-            >
-              {totalLista > 0 ? `Começar lista · ${totalLista} questõe${totalLista === 1 ? '' : 's'} ▸` : 'Nenhuma questão encontrada'}
-            </button>
-
-            <div className="border-t border-stone-200 mt-4 pt-4">
-              {user ? (
-                <>
-                  <label className="flex items-center gap-2 text-xs text-stone-600 mb-2">
+            <div className="border-t border-stone-200 pt-4 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs text-stone-500">
+                <strong className="text-slate-900">{encontradas.length}</strong> de {questoes.length} questões
+              </span>
+              {user && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="flex items-center gap-2 text-xs text-stone-600">
                     <input type="checkbox" checked={comGabarito} onChange={(e) => setComGabarito(e.target.checked)} />
-                    Incluir gabarito no PDF
+                    Com gabarito
                   </label>
                   <button
                     onClick={baixarPdf}
                     disabled={encontradas.length === 0 || gerandoPdf}
-                    className="w-full bg-white border-2 border-slate-900 text-slate-900 font-mono uppercase tracking-wider text-sm font-bold py-3 rounded-lg disabled:opacity-50 transition hover:bg-stone-50"
+                    className="border border-stone-300 rounded-lg px-4 py-2 text-xs font-medium hover:bg-stone-50 disabled:opacity-50"
                   >
-                    {gerandoPdf ? 'Gerando PDF...' : `Baixar ${encontradas.length} encontrada${encontradas.length === 1 ? '' : 's'} em PDF ▸`}
+                    {gerandoPdf ? 'Gerando PDF...' : `Baixar PDF (${encontradas.length})`}
                   </button>
-                </>
-              ) : (
-                <p className="text-xs text-stone-500 text-center">
-                  <Link href="/login" className="underline text-slate-900">Entre na sua conta</Link> para baixar a lista filtrada em PDF.
-                </p>
+                </div>
               )}
             </div>
-
-            <p className="text-xs text-stone-400 mt-3">
-              Banco com {questoes.length} questões cadastradas no total.
-            </p>
+            {encontradas.length === 0 && (
+              <p className="text-sm text-stone-500 mt-3">Nenhuma questão combina com esses filtros. Remova um filtro para ver mais opções.</p>
+            )}
           </div>
         )}
 
         {tela === 'quiz' && lista[indice] && (
-          <div className="if-panel bg-white border-2 border-slate-900 rounded-2xl p-5">
+          <div className="card">
             <div className="flex justify-between items-center mb-3">
-              <button onClick={() => setTela(origemLista === 'prova' ? 'provas-lista' : 'filtros')} className="text-xs text-stone-400 font-mono underline">
-                ◂ {origemLista === 'prova' ? 'provas' : 'filtros'}
+              <button onClick={() => setTela(origemLista === 'prova' ? 'provas-lista' : 'filtros')} className="text-xs text-stone-400 underline">
+                ← {origemLista === 'prova' ? 'provas' : 'filtros'}
               </button>
-              <span className="text-xs font-mono text-stone-500">
+              <span className="text-xs text-stone-500">
                 Questão {indice + 1} de {lista.length} · {respostas.filter((r) => r.acertou).length} acerto{respostas.filter((r) => r.acertou).length === 1 ? '' : 's'}
               </span>
             </div>
@@ -548,15 +536,15 @@ export default function Home() {
             </div>
             <div className="flex flex-wrap gap-1.5 mb-3">
               {origemLista === 'prova' && provaAtual && (
-                <span className="inline-block bg-emerald-700 text-white text-xs font-mono uppercase tracking-wider px-3 py-1 rounded-full">
+                <span className="inline-block bg-emerald-700 text-white text-xs uppercase tracking-wider px-3 py-1 rounded-full">
                   {provaAtual.titulo}
                 </span>
               )}
-              <span className="inline-block bg-slate-900 text-white text-xs font-mono uppercase tracking-wider px-3 py-1 rounded-full">
+              <span className="inline-block bg-emerald-700 text-white text-xs uppercase tracking-wider px-3 py-1 rounded-full">
                 {lista[indice].instituto} · {lista[indice].ano} · {lista[indice].disciplina} · {lista[indice].assunto}
               </span>
               {lista[indice].dificuldade && (
-                <span className={`inline-block text-xs font-mono uppercase tracking-wider px-2 py-1 rounded-full border ${
+                <span className={`inline-block text-xs uppercase tracking-wider px-2 py-1 rounded-full border ${
                   lista[indice].dificuldade === 'Fácil' ? 'bg-emerald-50 border-emerald-300 text-emerald-700' :
                   lista[indice].dificuldade === 'Médio' ? 'bg-amber-50 border-amber-300 text-amber-700' :
                   'bg-red-50 border-red-300 text-red-700'
@@ -565,7 +553,7 @@ export default function Home() {
                 </span>
               )}
               {lista[indice].padrao && (
-                <span className="inline-block bg-stone-100 border border-stone-300 text-stone-600 text-xs font-mono px-2 py-1 rounded-full">
+                <span className="inline-block bg-stone-100 border border-stone-300 text-stone-600 text-xs px-2 py-1 rounded-full">
                   {rotuloPadrao(lista[indice].padrao)}
                 </span>
               )}
@@ -608,7 +596,7 @@ export default function Home() {
                     disabled={respondida}
                     className={`w-full flex items-center gap-3 p-3 rounded-lg border-2 text-left transition ${borda}`}
                   >
-                    <span className={`flex items-center justify-center w-8 h-8 rounded-full border-2 font-mono font-bold text-sm flex-shrink-0 ${bolha}`}>
+                    <span className={`flex items-center justify-center w-8 h-8 rounded-full border-2 font-bold text-sm flex-shrink-0 ${bolha}`}>
                       {letra}
                     </span>
                     <span className={`text-sm ${texto}`}>{opcao}</span>
@@ -620,9 +608,9 @@ export default function Home() {
               <button
                 onClick={responder}
                 disabled={!selecionada}
-                className="w-full bg-emerald-700 text-white font-mono uppercase tracking-wider text-sm font-bold py-3 rounded-lg disabled:bg-stone-300 disabled:text-stone-500 transition"
+                className="w-full bg-emerald-700 text-white text-sm font-semibold py-3 rounded-lg disabled:bg-stone-300 disabled:text-stone-500 transition"
               >
-                {selecionada ? `Confirmar alternativa ${selecionada} ▸` : 'Escolha uma alternativa'}
+                {selecionada ? `Confirmar alternativa ${selecionada}` : 'Escolha uma alternativa'}
               </button>
             )}
             {respondida && (
@@ -633,7 +621,7 @@ export default function Home() {
                     : `✗ Você errou. Resposta correta: ${lista[indice].correta}`}
                 </p>
                 <div className="bg-stone-50 border border-stone-200 rounded-lg p-3 mb-4 min-h-[3rem]">
-                  <p className="text-xs font-mono uppercase tracking-wider text-stone-400 mb-1">Explicação</p>
+                  <p className="text-xs uppercase tracking-wider text-stone-400 mb-1">Explicação</p>
                   {carregandoExplicacao ? (
                     <p className="text-sm text-stone-400 italic">Gerando explicação com IA...</p>
                   ) : (
@@ -643,9 +631,9 @@ export default function Home() {
                 <button
                   onClick={proxima}
                   disabled={carregandoExplicacao}
-                  className="w-full bg-slate-900 text-white font-mono uppercase tracking-wider text-sm font-bold py-3 rounded-lg disabled:bg-stone-300 transition"
+                  className="w-full bg-emerald-700 text-white text-sm font-semibold py-3 rounded-lg disabled:bg-stone-300 transition"
                 >
-                  {indice + 1 < lista.length ? 'Próxima questão ▸' : 'Ver resultado ▸'}
+                  {indice + 1 < lista.length ? 'Próxima questão' : 'Ver resultado'}
                 </button>
               </div>
             )}
@@ -653,15 +641,15 @@ export default function Home() {
         )}
 
         {tela === 'resultado' && (
-          <div className="if-panel bg-white border-2 border-slate-900 rounded-2xl p-5">
-            <p className="text-xs font-mono uppercase tracking-wider text-stone-400 mb-1">Resultado</p>
+          <div className="card">
+            <p className="text-xs uppercase tracking-wider text-stone-400 mb-1">Resultado</p>
             <p className="text-3xl font-bold text-slate-900 mb-1">
               {respostas.filter((r) => r.acertou).length} / {respostas.length}
             </p>
             <p className="text-sm text-stone-500 mb-4">
               {Math.round((respostas.filter((r) => r.acertou).length / respostas.length) * 100)}% de acertos
             </p>
-            <p className="text-xs font-mono uppercase tracking-wider text-stone-400 mb-2">Desempenho por assunto</p>
+            <p className="text-xs uppercase tracking-wider text-stone-400 mb-2">Desempenho por assunto</p>
             <div className="space-y-2 mb-5">
               {Object.entries(resumoPorAssunto()).map(([assunto, dados]) => {
                 const pct = Math.round((dados.acertos / dados.total) * 100);
@@ -681,9 +669,9 @@ export default function Home() {
             </div>
             <button
               onClick={() => setTela(origemLista === 'prova' ? 'provas-lista' : 'filtros')}
-              className="w-full bg-emerald-700 text-white font-mono uppercase tracking-wider text-sm font-bold py-3 rounded-lg transition"
+              className="w-full bg-emerald-700 text-white text-sm font-semibold py-3 rounded-lg transition"
             >
-              {origemLista === 'prova' ? 'Voltar para provas ▸' : 'Nova lista ▸'}
+              {origemLista === 'prova' ? 'Voltar para provas' : 'Nova lista'}
             </button>
           </div>
         )}

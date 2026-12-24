@@ -12,44 +12,30 @@ export default function Header() {
     window.location.href = '/';
   }
 
-  if (loading) {
-    return <div className="h-6 mb-2" />;
-  }
+  const link = 'py-2 text-stone-500 hover:text-slate-900';
 
   return (
-    <div className="flex justify-between items-center text-xs font-mono mb-2 px-1 gap-3">
-      {user ? (
-        <>
-          <span className="text-stone-500 truncate max-w-[40%]">
-            Olá, {profile?.nome || user.email}
-          </span>
-          <div className="flex gap-3 items-center">
-            <Link href="/analise-erros" className="underline text-slate-900 py-2">
-              Analisar prova
-            </Link>
-            {profile?.is_professor && (
-              <Link href="/professor" className="underline text-slate-900 py-2">
-                Área do professor
-              </Link>
-            )}
-            <button onClick={sair} className="underline text-stone-500 py-2">
-              Sair
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <span className="text-stone-400">Visitante</span>
-          <div className="flex gap-3">
-            <Link href="/login" className="underline text-slate-900 py-2">
-              Entrar
-            </Link>
-            <Link href="/cadastro-conta" className="underline text-slate-900 py-2">
-              Criar conta
-            </Link>
-          </div>
-        </>
+    <header className="flex flex-wrap items-center justify-between gap-x-4 border-b border-stone-200 pb-2 mb-4 text-xs font-medium">
+      <Link href="/" className="flex items-center gap-2 py-2 font-serif text-xl font-semibold text-slate-900">
+        <span className="w-2 h-2 rounded-full bg-emerald-700" />
+        Questões IF
+      </Link>
+      {!loading && (
+        <div className="flex flex-wrap items-center gap-4">
+          {user ? (
+            <>
+              <Link href="/analise-erros" className={link}>Analisar prova</Link>
+              {profile?.is_professor && <Link href="/professor" className={link}>Área do professor</Link>}
+              <button onClick={sair} className={link}>Sair</button>
+            </>
+          ) : (
+            <>
+              <Link href="/login" className={link}>Entrar</Link>
+              <Link href="/cadastro-conta" className={link}>Criar conta</Link>
+            </>
+          )}
+        </div>
       )}
-    </div>
+    </header>
   );
 }
