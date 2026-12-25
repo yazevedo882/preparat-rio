@@ -31,6 +31,7 @@ export default function Header() {
               )}
               {temRecurso(acesso, 'relatorio', profile) && <Link href="/analise-erros" className={link}>Analisar prova</Link>}
               {temRecurso(acesso, 'relatorio', profile) && <Link href="/desempenho" className={link}>Desempenho</Link>}
+              {temRecurso(acesso, 'relatorio', profile) && <Link href="/relatorios" className={link}>Relatório Yane</Link>}
               {ehEquipe(acesso, profile) && <Link href="/professor" className={link}>Área do professor</Link>}
               <button onClick={sair} className={link}>Sair</button>
             </>
