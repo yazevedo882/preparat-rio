@@ -103,7 +103,7 @@ export default function Simulados() {
       p_tentativa_id: tentativaId,
     });
     if (error) setErro(error.message);
-    else setResultado(data);
+    else { setResultado(data); supabase.rpc('gerar_relatorio_yane',{p_tentativa_id:tentativaId}).then(({error})=>{ if(error) setErro(`Simulado entregue. Relatório Yane ainda não gerado: ${error.message}`); }); }
     setEnviando(false);
   }
 
@@ -174,7 +174,7 @@ export default function Simulados() {
               </p>
             )}
             <p className="text-xs uppercase tracking-wider text-stone-500 mb-3">
-              {questao.disciplina} · {questao.assunto}
+              {questao.disciplina}
             </p>
             {questao.texto_apoio && (
               <div className="bg-stone-50 border border-stone-200 rounded-xl p-4 text-sm whitespace-pre-wrap mb-4">
