@@ -24,7 +24,7 @@ export default function Login() {
       return;
     }
     setCarregando(true);
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password: senha,
     });
@@ -33,7 +33,11 @@ export default function Login() {
       setErro('E-mail ou senha incorretos. Confira os dados ou use “Esqueci minha senha”.');
       return;
     }
-    router.push('/');
+    // Papel decide a casa: professora cai na área do professor, aluno no treino.
+    const { data: perfil } = await supabase
+      .from('profiles').select('is_professor, role').eq('id', data.user.id).maybeSingle();
+    const equipe = perfil?.is_professor === true || perfil?.role === 'professor' || perfil?.role === 'admin';
+    router.push(equipe ? '/professor' : '/');
   }
 
   async function recuperarSenha() {

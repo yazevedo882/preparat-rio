@@ -6,7 +6,7 @@ import RedacaoEntrega from '../../components/RedacaoEntrega';
 import TextoFormatado from '../../components/TextoFormatado';
 import { useAuth } from '../AuthProvider';
 import { supabase } from '../../lib/supabaseClient';
-import { ehEquipe, temRecurso } from '../../lib/acesso';
+import { ehEquipe, temRecursoAluno } from '../../lib/acesso';
 import { TEMAS_REDACAO_IFRN } from '../../lib/redacaoTemas';
 
 function formatarTempo(segundos) {
@@ -23,19 +23,21 @@ export default function Redacao() {
   const [erro, setErro] = useState('');
   const [restante, setRestante] = useState(null);
 
-  const podeRedacao = temRecurso(acesso, 'simulado', profile)
-    && (ehEquipe(acesso, profile) || (profile?.instituto_alvo || '').toUpperCase() === 'IFRN');
+  const equipe = ehEquipe(acesso, profile);
+  const podeRedacao = temRecursoAluno(acesso, 'simulado', profile)
+    && (profile?.instituto_alvo || '').toUpperCase() === 'IFRN';
 
   useEffect(() => {
     if (loading) return;
     if (!user) { window.location.href = '/login'; return; }
+    if (equipe) { window.location.href = '/professor/redacoes'; return; }
     if (!podeRedacao) return;
     supabase.rpc('minhas_redacoes').then(({ data, error }) => {
       if (error) {
         if (!/minhas_redacoes|schema cache/i.test(error.message || '')) setErro(error.message);
       } else setHistorico(Array.isArray(data) ? data : []);
     });
-  }, [loading, user, podeRedacao]);
+  }, [loading, user, podeRedacao, equipe]);
 
   useEffect(() => {
     if (restante === null || restante <= 0) return;
@@ -96,7 +98,7 @@ export default function Redacao() {
                 </ul>
               )}
             </div>
-            <RedacaoEntrega tema={tema} onEntregue={() => {}} />
+            <RedacaoEntrega tema={tema} onEntregue={() => supabase.rpc('minhas_redacoes').then(({ data }) => setHistorico(Array.isArray(data) ? data : []))} />
           </section>
         )}
 
@@ -106,7 +108,7 @@ export default function Redacao() {
             {historico.map((r) => (
               <p key={r.id} className="text-sm border-b border-stone-100 pb-2">
                 {r.instituto} {r.tema_ano} · {r.forma} · {r.status === 'corrigida' ? `nota ${r.nota ?? '—'}` : 'aguardando correção'}
-                {r.comentario ? ` · ${r.comentario}` : ''}
+                {r.comentario ? <span className="block text-stone-600 mt-1">Feedback da professora: {r.comentario}</span> : ''}
               </p>
             ))}
           </section>

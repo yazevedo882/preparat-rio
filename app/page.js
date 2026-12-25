@@ -137,6 +137,8 @@ export default function Home() {
   const [verificandoAcesso, setVerificandoAcesso] = useState(false);
   const [erroAtivacao, setErroAtivacao] = useState('');
 
+  const equipe = ehEquipe(acesso, profile);
+
   useEffect(() => {
     if (loading) return;
 
@@ -508,7 +510,7 @@ export default function Home() {
         <Header />
         {(tela === 'filtros' || tela === 'provas-lista') && (
           <>
-            <nav className="flex gap-1.5 mb-5">
+            {!equipe && <nav className="flex gap-1.5 mb-5">
               {[['filtros', 'Questões'], ['provas-lista', 'Provas']].map(([id, nome]) => (
                 <button
                   key={id}
@@ -518,18 +520,18 @@ export default function Home() {
                   {nome}
                 </button>
               ))}
-            </nav>
+            </nav>}
             {tela === 'filtros' && (
               <section className="rounded-2xl bg-emerald-50 border border-[#E4E8E1] p-6 sm:p-10 mb-5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-600 mb-2">Banco de questões · Institutos Federais</p>
-                <h1 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#162921] mb-2">Pratique com mais clareza.</h1>
-                <p className="text-sm text-stone-600">Escolha os filtros abaixo e gere sua lista de treino.</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-600 mb-2">{equipe ? 'Área do professor · Banco de questões' : 'Banco de questões · Institutos Federais'}</p>
+                <h1 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#162921] mb-2">{equipe ? 'Banco e PDF com gabarito.' : 'Pratique com mais clareza.'}</h1>
+                <p className="text-sm text-stone-600">{equipe ? 'Filtre o banco e baixe o PDF da equipe. Treino, provas e simulados são da área do aluno.' : 'Escolha os filtros abaixo e gere sua lista de treino.'}</p>
               </section>
             )}
           </>
         )}
 
-        {tela === 'provas-lista' && (
+        {tela === 'provas-lista' && !equipe && (
           <div className="card">
             <p className="text-sm text-stone-600 mb-4">Escolha uma prova cadastrada para resolver na ordem original. Confira a disciplina e o total de questões antes de começar.</p>
             {provas.length === 0 ? (
@@ -633,9 +635,9 @@ export default function Home() {
                 <span className="text-xs text-stone-500">
                   <strong className="text-slate-900">{encontradas.length}</strong> de {questoes.length} questões encontradas
                 </span>
-                <span className="text-xs text-stone-500">Quantidade na lista</span>
+                {!equipe && <span className="text-xs text-stone-500">Quantidade na lista</span>}
               </div>
-              <div className="grid grid-cols-4 gap-2 mb-3" role="group" aria-label="Quantidade de questões na lista">
+              {!equipe && <div className="grid grid-cols-4 gap-2 mb-3" role="group" aria-label="Quantidade de questões na lista">
                 {[['10', '10'], ['20', '20'], ['30', '30'], ['todas', encontradas.length ? `Todas (${encontradas.length})` : 'Todas']].map(([valor, rotulo]) => (
                   <button
                     key={valor}
@@ -647,14 +649,14 @@ export default function Home() {
                     {rotulo}
                   </button>
                 ))}
-              </div>
-              <button
+              </div>}
+              {!equipe && <button
                 onClick={montarLista}
                 disabled={totalLista === 0}
                 className="w-full bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-5 py-3.5 rounded-xl shadow-sm disabled:bg-stone-300 disabled:text-stone-500 mb-3"
               >
                 {totalLista > 0 ? `Gerar lista com ${totalLista} questõe${totalLista === 1 ? '' : 's'} →` : 'Nenhuma questão encontrada'}
-              </button>
+              </button>}
               {quantidadeLista !== 'todas' && encontradas.length > 0 && encontradas.length < Number(quantidadeLista) && (
                 <p className="text-xs text-stone-500 mb-3">Só há {encontradas.length} questões com esses filtros, então a lista vai com todas elas.</p>
               )}
@@ -691,7 +693,7 @@ export default function Home() {
           </div>
         )}
 
-        {tela === 'filtros' && user && temRecurso(acesso, 'cronograma', profile) && (
+        {tela === 'filtros' && user && !equipe && temRecurso(acesso, 'cronograma', profile) && (
           <Espaco
             userId={user.id}
             onRetomar={retomar}

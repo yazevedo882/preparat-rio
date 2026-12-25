@@ -20,7 +20,7 @@ export default function ProfessorTrilha() {
         </div>
 
         <Link href="/professor" className="text-xs text-stone-400 font-mono underline">
-          ◂ voltar para a área do professor
+          ◂ área do professor
         </Link>
 
         {loading && (<div className="space-y-3" aria-label="Carregando"><div className="skeleton h-24" /><div className="skeleton h-40" /></div>)}
@@ -42,7 +42,7 @@ export default function ProfessorTrilha() {
               Área restrita a professores aprovados
             </p>
             <p className="text-sm text-stone-700">
-              Esta conta não tem acesso de professor.
+              Liberar trilha é só da professora. Sua área é treino, simulados, desempenho e redação.
             </p>
           </div>
         )}
