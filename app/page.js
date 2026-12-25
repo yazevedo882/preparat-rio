@@ -422,6 +422,11 @@ export default function Home() {
           <p className="text-sm text-stone-700 mb-4">
             Sua conta ainda não tem um plano ativo nesta sessão. Se a professora já liberou seu acesso, verifique novamente. Se você recebeu um código de ativação, digite abaixo.
           </p>
+          {(user?.email || profile?.email) && (
+            <p className="text-xs text-stone-500 mb-4 break-all">
+              Conta logada: <span className="font-mono text-slate-900">{user?.email || profile?.email}</span>
+            </p>
+          )}
           <button
             type="button"
             disabled={verificandoAcesso}
