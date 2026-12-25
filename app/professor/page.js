@@ -759,6 +759,11 @@ export default function Professor() {
       setErro('Preencha o ano e/ou o gabarito que deseja aplicar às questões selecionadas.');
       return;
     }
+    const selecionadasDetalhes = questoesSalvas.filter(q => selecionadas.includes(q.id));
+    if (novaCorretaLote && selecionadasDetalhes.some(q => 'ABCDE'.indexOf(novaCorretaLote) >= (q.opcoes?.length || 0))) {
+      setErro('Gabarito fora das alternativas de alguma questão selecionada (ex.: E em questão A-D).');
+      return;
+    }
     setAplicandoLote(true); setErro(''); setSucesso('');
     const camposParaAtualizar = {};
     if (novoAnoLote) camposParaAtualizar.ano = Number(novoAnoLote);
@@ -1165,7 +1170,7 @@ export default function Professor() {
                       className="w-full border border-stone-300 rounded-lg p-2 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                     >
                       <option value="">— manter —</option>
-                      {['A', 'B', 'C', 'D', 'E'].map(l => <option key={l} value={l}>{l}</option>)}
+                      {['A', 'B', 'C', 'D', 'E'].filter(l => questoesSalvas.filter(q => selecionadas.includes(q.id)).every(q => 'ABCDE'.indexOf(l) < (q.opcoes?.length || 0))).map(l => <option key={l} value={l}>{l}</option>)}
                     </select>
                   </div>
                   <button
