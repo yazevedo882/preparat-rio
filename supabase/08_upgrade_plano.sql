@@ -1,7 +1,7 @@
 -- Questões IF — upgrade de plano pedido pelo aluno, pagando a diferença
 -- ONDE RODAR: Supabase do projeto Questões IF > SQL Editor > New query,
 -- fonte Database, somente depois de backup e aprovação da Yasmim.
--- ORDEM: diagnóstico -> backup -> migrations 06 e 07 -> esta migration 08 ->
+-- ORDEM: diagnóstico -> backup -> migrations 06, 07 e 07b -> esta migration 08 ->
 -- verificação no fim deste arquivo -> reteste sem plano/Treino/Autônomo/professora.
 --
 -- Desenho:
@@ -532,14 +532,15 @@ begin
 end;
 $$;
 
-revoke all on function public.matricula_vigente_upgrade(uuid) from public;
-revoke all on function public.solicitar_upgrade(text, text, text) from public;
-revoke all on function public.meus_pedidos_upgrade() from public;
-revoke all on function public.cancelar_meu_upgrade(uuid) from public;
-revoke all on function public.pedidos_upgrade_equipe() from public;
-revoke all on function public.decidir_upgrade(uuid, text, text, text, text) from public;
+revoke all on function public.matricula_vigente_upgrade(uuid) from public, anon;
+revoke all on function public.solicitar_upgrade(text, text, text) from public, anon;
+revoke all on function public.meus_pedidos_upgrade() from public, anon;
+revoke all on function public.cancelar_meu_upgrade(uuid) from public, anon;
+revoke all on function public.pedidos_upgrade_equipe() from public, anon;
+revoke all on function public.decidir_upgrade(uuid, text, text, text, text) from public, anon;
 
 -- matricula_vigente_upgrade é interna das RPCs; não expor como leitura solta.
+revoke all on function public.matricula_vigente_upgrade(uuid) from authenticated;
 grant execute on function public.matricula_vigente_upgrade(uuid) to service_role;
 grant execute on function public.solicitar_upgrade(text, text, text) to authenticated, service_role;
 grant execute on function public.meus_pedidos_upgrade() to authenticated, service_role;

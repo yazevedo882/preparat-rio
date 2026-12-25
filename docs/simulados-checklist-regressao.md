@@ -128,3 +128,21 @@ Conta professora/equipe:
 - [ ] Aluno de outro instituto continua sem ver simulado alheio após upgrade.
 - [ ] Liberar acesso direto, código de ativação, suspender/reativar e PDF da
       equipe com gabarito continuam funcionando.
+
+## Grants das RPCs — migration 07b
+
+- [ ] Teste funcional da 07 aprovado antes da 07b: liberação direta sem
+      código, e-mail/copiar e exclusão de matrícula de teste.
+- [ ] Migration 07b aplicada uma vez, sem erro; verificação somente-leitura
+      devolve `ok=true` e `anon_pode_executar=false` em toda função presente.
+- [ ] Sem plano: login cai em aguardando liberação; código válido ativa;
+      código inválido não ativa.
+- [ ] Treino: lista, responder acerto/erro com explicação, PDF sem gabarito.
+- [ ] Autônomo: simulados e demais recursos como antes; sem simulado
+      liberado, tela vazia sem quebrar.
+- [ ] Professora: liberar direto, gerar código, suspender/reativar, excluir
+      matrícula de teste e PDF da equipe com gabarito.
+- [ ] Aluno comum não libera matrícula, não exclui matrícula, não gera
+      código e não vê e-mail/pedidos da equipe (trava interna continua).
+- [ ] Depois da 08: repetir a verificação 07b; funções de upgrade presentes
+      com `anon_pode_executar=false` e helper interna sem authenticated.
