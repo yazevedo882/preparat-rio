@@ -46,17 +46,27 @@ Conta Autônomo/Completo:
 Conta professora/equipe:
 - [ ] Área da professora abre; liberar acesso, gerar código, suspender e
       reativar funcionam como antes.
-- [ ] Liberação direta Autônomo: escolher aluno já cadastrado, plano
-      Autônomo e tocar “Liberar para aluno escolhido”. A confirmação deve
-      nomear aluno/plano. Se o aluno já estiver logado na tela de código,
-      ele toca “Já fui liberado — verificar acesso” ou atualiza a página;
-      a sessão antiga não recarrega `meu_acesso()` sozinha.
+- [ ] Liberação direta Autônomo, sem código: escolher aluno já cadastrado
+      pelo nome — e-mail, plano Autônomo e tocar “Liberar para aluno
+      escolhido”. A confirmação deve nomear aluno, e-mail, plano e validade,
+      e a matrícula deve aparecer ativa em Matrículas recentes para o mesmo
+      e-mail. Aluno logado confere o e-mail na tela de espera, toca “Já fui
+      liberado — verificar acesso” e entra sem digitar código.
+- [ ] Liberar de novo o mesmo aluno/plano não cria matrícula repetida depois
+      da migration 07; só estende a vigente se o novo fim for maior.
+- [ ] Matrículas recentes mostram e-mail cadastrado do aluno/pai, plano,
+      status, início/fim, botão “Copiar e-mail” e “Enviar e-mail”. E-mail só
+      aparece na área da professora/equipe.
+- [ ] Excluir matrícula de teste pede confirmação mostrando aluno, e-mail,
+      plano e status. Antes da 07, cancela e some da lista padrão; depois da
+      07, apaga só matrícula/códigos/eventos. Conta, perfil e respostas ficam.
+      Canceladas/expiradas só aparecem com “Mostrar canceladas/expiradas”.
 - [ ] Código de ativação continua como caminho separado para compra sem
       conta ou resgate pelo próprio aluno; resgatar recarrega a sessão.
 - [ ] Se a liberação direta mostrar erro, copiar a mensagem inteira antes
       de tentar código. Para conferir se a RPC existe no banco real, rodar
       somente leitura no SQL Editor/Database:
-      `select proname, pg_get_function_identity_arguments(oid) from pg_proc where pronamespace = 'public'::regnamespace and proname in ('liberar_matricula_manual','gerar_codigo_ativacao','resgatar_codigo_ativacao','alterar_status_matricula','meu_acesso');`
+      rodar `supabase/00_diagnostico_liberacao_direta.sql` (somente leitura) e devolver o JSON inteiro.
 - [ ] PDF da equipe sai com gabarito (abrir o arquivo e conferir),
       inclusive alternativa E rotulada.
 - [ ] Publicar simulado e liberar por instituto/turma/aluno; liberar de
