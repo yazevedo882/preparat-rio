@@ -5,7 +5,7 @@ import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../AuthProvider';
 import { CORES } from '../../lib/cronograma';
 import Header from '../../components/Header';
-import { temRecurso } from '../../lib/acesso';
+import { ehEquipe, temRecursoAluno } from '../../lib/acesso';
 
 export default function Desempenho() {
   const { user, profile, acesso, loading } = useAuth();
@@ -14,11 +14,12 @@ export default function Desempenho() {
   useEffect(() => {
     if (loading) return;
     if (!user) { window.location.href = '/login'; return; }
+    if (ehEquipe(acesso, profile)) { window.location.href = '/professor'; return; }
     supabase.from('qif_estudos').select('agenda, relatorios').eq('user_id', user.id).maybeSingle()
       .then(({ data, error }) => setDados(error ? { erro: true } : data || {}));
-  }, [user, loading]);
+  }, [user, loading, acesso, profile]);
 
-  if (!loading && user && !temRecurso(acesso, 'relatorio', profile)) {
+  if (!loading && user && !temRecursoAluno(acesso, 'relatorio', profile)) {
     return <main className="max-w-3xl mx-auto p-4"><Header /><div className="card text-sm">Seu plano não inclui relatório e desempenho.</div></main>;
   }
 
@@ -32,7 +33,7 @@ export default function Desempenho() {
       <h1 className="font-serif text-3xl font-medium">Meu desempenho</h1>
       {!dados && <p>Carregando...</p>}
       {dados?.erro && <p>Não foi possível carregar seu desempenho.</p>}
-      {dados && !dados.erro && !ultimo && <p className="card">Envie um simulado em <a href="/analise-erros" className="underline">Analisar prova</a> para criar sua trilha.</p>}
+      {dados && !dados.erro && !ultimo && <p className="card">Entregue um <a href="/simulados" className="underline">simulado</a> para gerar seu relatório e criar sua trilha.</p>}
       {ultimo && (
         <>
           <section className="card">

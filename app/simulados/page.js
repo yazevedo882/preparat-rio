@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Header from '../../components/Header';
 import { useAuth } from '../AuthProvider';
 import { supabase } from '../../lib/supabaseClient';
-import { ehEquipe, temRecurso } from '../../lib/acesso';
+import { ehEquipe, temRecursoAluno } from '../../lib/acesso';
 import TextoFormatado from '../../components/TextoFormatado';
 import RedacaoEntrega from '../../components/RedacaoEntrega';
 import { temaRedacaoIFRN } from '../../lib/redacaoTemas';
@@ -30,7 +30,8 @@ export default function Simulados() {
   const [mostrarRedacao, setMostrarRedacao] = useState(false);
   const [restante, setRestante] = useState(null);
 
-  const podeSimulado = temRecurso(acesso, 'simulado', profile);
+  const equipe = ehEquipe(acesso, profile);
+  const podeSimulado = temRecursoAluno(acesso, 'simulado', profile);
 
   useEffect(() => {
     if (loading) return;
@@ -38,6 +39,7 @@ export default function Simulados() {
       window.location.href = '/login';
       return;
     }
+    if (equipe) { window.location.href = '/professor'; return; }
     if (!podeSimulado) {
       setCarregando(false);
       return;
@@ -52,7 +54,7 @@ export default function Simulados() {
       }
       setCarregando(false);
     });
-  }, [loading, user, podeSimulado]);
+  }, [loading, user, podeSimulado, equipe]);
 
   useEffect(() => {
     if (restante === null || restante <= 0 || resultado) return;
@@ -175,7 +177,6 @@ export default function Simulados() {
                 <span className="block text-xs text-stone-500 mt-1">
                   {item.instituto} · {item.prova_codigo} · {item.tipo} · {item.total_pontuaveis} pontuáveis
                   {item.total_anuladas ? ` · ${item.total_anuladas} anulada(s) sem pontuar` : ''}
-                  {ehEquipe(acesso, profile) && item.status !== 'publicado' ? ` · ${item.status}` : ''}
                 </span>
               </button>
             ))}

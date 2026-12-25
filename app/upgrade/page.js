@@ -62,7 +62,8 @@ export default function Upgrade() {
 
   useEffect(() => {
     if (!loading && !user) window.location.href = '/login';
-  }, [loading, user]);
+    if (!loading && user && ehEquipe(acesso, profile)) window.location.href = '/professor';
+  }, [loading, user, acesso, profile]);
 
   useEffect(() => {
     if (acesso?.plano_codigo) setModalidade(modalidadeSugerida(acesso));

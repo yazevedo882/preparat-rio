@@ -6,7 +6,7 @@ import Header from '../../components/Header';
 import { useAuth } from '../AuthProvider';
 import { apiFetch } from '../../lib/apiFetch';
 import { supabase } from '../../lib/supabaseClient';
-import { temRecurso } from '../../lib/acesso';
+import { ehEquipe } from '../../lib/acesso';
 
 const CHAVE_JOB = 'qif_job_analise_erros';
 
@@ -67,7 +67,7 @@ export default function AnaliseErros() {
   const [erro, setErro] = useState('');
   const [resultado, setResultado] = useState(null);
   const [mostrarErros, setMostrarErros] = useState(false);
-  const podeRelatorio = temRecurso(acesso, 'relatorio', profile);
+  const equipe = ehEquipe(acesso, profile);
 
   function acompanhar(jobId) {
     const t = setInterval(async () => {
@@ -151,11 +151,15 @@ export default function AnaliseErros() {
     );
   }
 
-  if (!loading && user && !podeRelatorio) {
+  if (!loading && user && !equipe) {
     return (
       <main className="max-w-xl mx-auto p-4">
         <Header />
-        <div className="card text-sm">Seu plano não inclui análise de erros e relatório.</div>
+        <div className="card text-sm space-y-2">
+          <p>Analisar prova é ferramenta da professora.</p>
+          <p>Seu desempenho e relatório ficam na sua área de aluno.</p>
+          <Link href="/desempenho" className="underline text-emerald-700">Abrir meu desempenho</Link>
+        </div>
       </main>
     );
   }
@@ -165,21 +169,21 @@ export default function AnaliseErros() {
   return (
     <main className="max-w-xl mx-auto p-4">
       <Header />
-      <Link href="/" className="text-xs underline text-stone-500">← Voltar</Link>
+      <Link href="/professor" className="text-xs underline text-stone-500">← Área do professor</Link>
       <h1 className="text-xl font-bold my-3">Analisar prova em PDF</h1>
 
       {!resultado && (
         <>
           <div className="bg-white border border-stone-200 rounded-xl p-4 mb-4 text-sm text-stone-700 space-y-2">
             <p>
-              Envie o PDF ou fotos de uma prova já feita. A IA compara suas respostas com o gabarito e monta um
+              Envie o PDF ou fotos da prova já feita pelo aluno. A IA compara as respostas dele com o gabarito e monta um
               relatório com os assuntos e tipos de erro que mais apareceram.
             </p>
             <p className="text-xs text-stone-500">
-              Antes de enviar, confira se o arquivo não mostra dados pessoais desnecessários, como documento,
+              Antes de enviar, confira se o arquivo não mostra dados pessoais desnecessários do aluno, como documento,
               endereço ou informações de outra pessoa. O arquivo é enviado para armazenamento temporário e
               processado por IA para gerar esta análise. A análise pode levar alguns minutos e serve como apoio
-              ao estudo, não como correção oficial. Se tiver dúvida sobre o uso do arquivo, fale com a professora
+              ao estudo, não como correção oficial. Se tiver dúvida sobre o uso do arquivo, confirme com o responsável
               antes de enviar.
             </p>
           </div>

@@ -347,7 +347,7 @@ export default function Professor() {
       <div className="bg-white border-2 border-slate-900 rounded-2xl p-5">
         <p className="text-sm font-bold text-slate-900 mb-2">Área restrita a professores aprovados</p>
         <p className="text-sm text-stone-700">{profile?.quer_ser_professor ? 'Seu pedido está aguardando aprovação. Você receberá acesso depois que um administrador aprovar sua conta.' : `Esta conta (${user.email}) não tem acesso de professor. Alunos não cadastram nem editam questões do banco.`}</p>
-        <p className="text-xs text-stone-400 mt-4"><Link href="/" className="underline">◂ voltar</Link></p>
+        <p className="text-xs text-stone-400 mt-4"><Link href="/" className="underline">◂ ir para minha área de aluno</Link></p>
       </div>
     </Shell>
   );
@@ -814,6 +814,25 @@ export default function Professor() {
           <p className="font-mono font-bold text-sm">🧭 Liberar trilha completa</p>
           <p className="text-xs text-emerald-50/90 mt-1">Aluno + plano + instituto/campus + simulado inicial, num fluxo só, com checklist antes de liberar</p>
         </Link>
+        <p className="text-[11px] font-mono uppercase tracking-widest text-stone-400 mb-2">Acompanhamento</p>
+        <div className="space-y-3 mb-5">
+          <Link href="/analise-erros" className="block w-full text-left border border-stone-200 rounded-2xl p-4 hover:bg-stone-50 transition-colors duration-150">
+            <p className="font-mono font-bold text-sm text-slate-900">🔎 Analisar prova</p>
+            <p className="text-xs text-stone-500 mt-1">PDF/fotos da prova do aluno, erros e relatório</p>
+          </Link>
+          <Link href="/professor/redacoes" className="block w-full text-left border border-stone-200 rounded-2xl p-4 hover:bg-stone-50 transition-colors duration-150">
+            <p className="font-mono font-bold text-sm text-slate-900">✍️ Redações recebidas</p>
+            <p className="text-xs text-stone-500 mt-1">Fila, nota, comentário e histórico de feedback</p>
+          </Link>
+          <Link href="/professor/relatorios" className="block w-full text-left border border-stone-200 rounded-2xl p-4 hover:bg-stone-50 transition-colors duration-150">
+            <p className="font-mono font-bold text-sm text-slate-900">🧭 Relatórios Yane</p>
+            <p className="text-xs text-stone-500 mt-1">Aprovar ou recusar antes de aparecer para o aluno</p>
+          </Link>
+          <Link href="/" className="block w-full text-left border border-stone-200 rounded-2xl p-4 hover:bg-stone-50 transition-colors duration-150">
+            <p className="font-mono font-bold text-sm text-slate-900">📚 Banco / PDF com gabarito</p>
+            <p className="text-xs text-stone-500 mt-1">Filtrar questões e baixar PDF da equipe</p>
+          </Link>
+        </div>
         <p className="text-[11px] font-mono uppercase tracking-widest text-stone-400 mb-2">Questões</p>
         <p className="text-sm text-stone-600 mb-4">Como você quer adicionar questões?</p>
         <div className="space-y-3">
