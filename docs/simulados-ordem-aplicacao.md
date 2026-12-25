@@ -206,3 +206,34 @@ Ordem segura:
    com aprovação; rodar verificação no fim do arquivo.
 4. Configurar link de pagamento da diferença, se existir, antes de divulgar.
 5. Retestar checklist de upgrade com contas de teste antes de aluno real.
+
+## Endurecimento de grants das RPCs — migration 07b (25/12/2026)
+
+A verificação pós-07 mostrou `anon_pode_executar=true` em
+`liberar_matricula_manual`, `excluir_matricula_teste`, `meu_acesso` e
+`pode_gerenciar_acesso`. Causa: migrations 01, 02, 07 e 08 revogavam
+EXECUTE de `public`, mas não de `anon`; no Supabase, `anon` pode ter grant
+explícito por default privileges.
+
+Risco real: as RPCs de equipe têm trava interna
+(`pode_gerenciar_acesso`/`eh_equipe`, com `auth.role()='anon'` barrado) e as
+do aluno são ligadas a `auth.uid()`, então anon não libera, exclui, resgata
+código nem lê acesso alheio por elas. Ainda assim é superfície desnecessária
+em função SECURITY DEFINER antes de aluno real. A helper interna
+`matricula_vigente_upgrade(uuid)` da 08 não tem trava própria e aceita
+`user_id` arbitrário: não pode ficar executável por anon/authenticated.
+
+Ordem segura:
+1. Teste funcional da 07 primeiro: liberação direta Autônomo sem código,
+   e-mail/copiar em matrículas recentes e exclusão de matrícula de teste.
+2. Backup já conferido; aplicar `supabase/07b_endurece_grants_rpc.sql` no
+   SQL Editor/Database somente com aprovação. Ela revoga `public`/`anon` de
+   todas as funções conhecidas do app, mantém `authenticated` só nas RPCs do
+   app/RLS, deixa helper interna e triggers só com `service_role`/dono e
+   fecha default privileges para função futura não nascer executável.
+3. Rodar `supabase/07b_verificacao_grants_rpc_somente_leitura.sql` inteiro e
+   conferir `ok=true` e `anon_pode_executar=false` em toda função presente.
+   Funções de upgrade ausentes são normais antes da 08.
+4. Regressão sem plano/Treino/Autônomo/professora, incluindo código de
+   ativação. Só depois aplicar a 08, já corrigida neste PR para revogar
+   `public, anon` e não expor a helper interna a `authenticated`.
