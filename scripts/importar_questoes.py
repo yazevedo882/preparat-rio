@@ -43,6 +43,7 @@ import sys
 from collections import Counter, defaultdict
 
 MAPA_DISCIPLINA = {
+    "Português": "Língua Portuguesa",
     "Língua Portuguesa/Linguagens": "Língua Portuguesa",
     "Conhecimentos Gerais — Ciências da Natureza": "Ciências da Natureza",
     "Conhecimentos Gerais — História": "História",
@@ -82,11 +83,13 @@ def parse_opcoes(bruto):
 def normalizar(linha, texto_apoio_modo):
     instituto = linha["instituto"].strip().upper()
     ano_bruto = linha["ano"].strip()
-    m = re.match(r"^(\d{4})(?:\.(\d))?$", ano_bruto)
+    # Variantes oficiais preservam código na chave: 2015-VC, 2016-CANG.
+    # Também aceita prova_codigo explícito no manifesto do auditor.
+    prova_codigo = (linha.get("prova_codigo") or "").strip().upper() or ano_bruto.upper()
+    m = re.match(r"^(\d{4})(?:\.(\d)|-([A-Z]+))?$", prova_codigo)
     if not m:
-        return None, f"ano inválido: {ano_bruto!r}"
+        return None, f"ano/prova_codigo inválido: {prova_codigo!r}"
     ano, periodo = int(m.group(1)), m.group(2)
-    prova_codigo = ano_bruto
     numero = int(linha["numero_na_prova"])
     anulada = linha["anulada"].strip().lower() in ("sim", "true", "1")
     correta = linha["correta"].strip().upper()
@@ -108,7 +111,15 @@ def normalizar(linha, texto_apoio_modo):
         texto_apoio = ""
     if texto_apoio and texto_apoio_modo == "embutir":
         enunciado = texto_apoio + "\n\n" + enunciado
-    disciplina = linha["disciplina"].strip()
+    disciplina = MAPA_DISCIPLINA.get(linha["disciplina"].strip(), linha["disciplina"].strip())
+    tipo_questao = (linha.get("tipo_questao") or linha.get("tipo") or "objetiva").strip().lower()
+    if tipo_questao not in ("objetiva", "multipla_escolha", "múltipla escolha"):
+        return None, f"tipo fora do banco objetivo: {tipo_questao!r} (produção textual não entra)"
+    if instituto == "IFRN":
+        if disciplina not in ("Língua Portuguesa", "Matemática"):
+            return None, f"IFRN é LP+Matemática; disciplina incompatível: {disciplina!r}"
+        if len(opcoes) != 4:
+            return None, f"IFRN exige 4 alternativas A-D; vieram {len(opcoes)}"
     assunto = (linha.get("assunto_familia") or "").strip() or linha["assunto"].strip()
     if not instituto or not disciplina or not assunto or not enunciado:
         return None, "instituto/disciplina/assunto/enunciado obrigatório vazio"
@@ -119,7 +130,7 @@ def normalizar(linha, texto_apoio_modo):
         "prova_codigo": prova_codigo,
         "periodo": periodo,
         "numero_na_prova": numero,
-        "disciplina": MAPA_DISCIPLINA.get(disciplina, disciplina),
+        "disciplina": disciplina,
         "disciplina_original": disciplina,
         "assunto": assunto,
         "assunto_original": linha["assunto"].strip(),
@@ -133,6 +144,13 @@ def normalizar(linha, texto_apoio_modo):
         "fonte_oficial": (linha.get("fonte_oficial") or "").strip() or None,
         "arquivo_visual": arquivo_visual,
         "pagina_pdf": int(linha["pagina_pdf"]) if (linha.get("pagina_pdf") or "").strip().isdigit() else None,
+        "disciplina_v1": (linha.get("disciplina_v1") or "").strip() or disciplina,
+        "assunto_v1": (linha.get("assunto_v1") or "").strip() or None,
+        "bncc_codigos": (linha.get("bncc_codigos") or "").strip() or None,
+        "bncc_confianca": (linha.get("bncc_confianca") or "").strip() or None,
+        "bncc_sem_correspondencia_direta": (linha.get("bncc_sem_correspondencia_direta") or "").strip().lower() in ("sim", "true", "1"),
+        "bncc_o_que_prova_cobra": (linha.get("bncc_o_que_prova_cobra") or "").strip() or None,
+        "bncc_descricao_oficial_curta": (linha.get("bncc_descricao_oficial_curta") or "").strip() or None,
     }, None
 
 
@@ -156,8 +174,10 @@ def gerar_sql(questoes, sequencias=None):
             "insert into public.questoes (chave_estavel, instituto, ano, prova_codigo,"
             " periodo, numero_na_prova, disciplina, assunto, assunto_original,"
             " assunto_familia, enunciado, texto_apoio, descricao_visual, opcoes,"
-            " correta, anulada,"
-            " fonte_oficial, arquivo_visual, pagina_pdf) values ("
+            " correta, anulada, fonte_oficial, arquivo_visual, pagina_pdf,"
+            " disciplina_v1, assunto_v1, bncc_codigos, bncc_confianca,"
+            " bncc_sem_correspondencia_direta, bncc_o_que_prova_cobra,"
+            " bncc_descricao_oficial_curta) values ("
             + ", ".join([
                 sql_texto(q["chave_estavel"]), sql_texto(q["instituto"]), str(q["ano"]),
                 sql_texto(q["prova_codigo"]), sql_texto(q["periodo"]),
@@ -169,6 +189,11 @@ def gerar_sql(questoes, sequencias=None):
                 sql_texto(q["correta"]), "true" if q["anulada"] else "false",
                 sql_texto(q["fonte_oficial"]), sql_texto(q["arquivo_visual"]),
                 str(q["pagina_pdf"]) if q["pagina_pdf"] else "null",
+                sql_texto(q["disciplina_v1"]), sql_texto(q["assunto_v1"]),
+                sql_texto(q["bncc_codigos"]), sql_texto(q["bncc_confianca"]),
+                "true" if q["bncc_sem_correspondencia_direta"] else "false",
+                sql_texto(q["bncc_o_que_prova_cobra"]),
+                sql_texto(q["bncc_descricao_oficial_curta"]),
             ])
             + ") on conflict (chave_estavel) where chave_estavel is not null do update set"
               " disciplina = excluded.disciplina, assunto = excluded.assunto,"
@@ -179,7 +204,12 @@ def gerar_sql(questoes, sequencias=None):
               " opcoes = excluded.opcoes, correta = excluded.correta,"
               " anulada = excluded.anulada, fonte_oficial = excluded.fonte_oficial,"
               " arquivo_visual = excluded.arquivo_visual,"
-              " pagina_pdf = excluded.pagina_pdf;"
+              " pagina_pdf = excluded.pagina_pdf,"
+              " disciplina_v1 = excluded.disciplina_v1, assunto_v1 = excluded.assunto_v1,"
+              " bncc_codigos = excluded.bncc_codigos, bncc_confianca = excluded.bncc_confianca,"
+              " bncc_sem_correspondencia_direta = excluded.bncc_sem_correspondencia_direta,"
+              " bncc_o_que_prova_cobra = excluded.bncc_o_que_prova_cobra,"
+              " bncc_descricao_oficial_curta = excluded.bncc_descricao_oficial_curta;"
         )
     if sequencias:
         # Sequência pedagógica: diagnóstico/treino/reteste e slots aguardando
