@@ -16,6 +16,8 @@ create table if not exists public.relatorios_yane(
  decidido_em timestamptz, decidido_por uuid references auth.users(id) on delete set null
 );
 alter table public.relatorios_yane enable row level security;
+revoke all on table public.relatorios_yane from public,anon;
+grant select on table public.relatorios_yane to authenticated;
 drop policy if exists relatorios_yane_equipe on public.relatorios_yane;
 create policy relatorios_yane_equipe on public.relatorios_yane for all to authenticated using(public.eh_equipe()) with check(public.eh_equipe());
 drop policy if exists relatorios_yane_aluno_aprovado on public.relatorios_yane;
@@ -47,7 +49,7 @@ begin
   where t.id=p_tentativa_id and sq.pontua and not q.anulada),
  vaz as (
   select disciplina,assunto,max(bncc_o_que_prova_cobra) prova_cobra,
-   (array_agg(distinct bncc_codigos))[1] bncc,max(recorrencia) recorrencia,
+   coalesce((select jsonb_agg(distinct trim(codigo)) from unnest(string_to_array(coalesce((array_agg(distinct bncc_codigos))[1],''),',')) codigo where trim(codigo)<>''),'[]'::jsonb) bncc,max(recorrencia) recorrencia,
    count(*) total,count(*) filter(where acertou is false or resposta is null) erros,
    jsonb_agg(chave_estavel order by numero) filter(where acertou is false or resposta is null) evidencias
   from base group by disciplina,assunto having count(*) filter(where acertou is false or resposta is null)>0

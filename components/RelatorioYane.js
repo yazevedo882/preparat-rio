@@ -1,4 +1,5 @@
 'use client';
+const bnccTexto = (valor) => Array.isArray(valor) ? valor.join(', ') : (valor || '');
 export default function RelatorioYane({ conteudo }) {
   if (!conteudo) return null;
   return <div className="space-y-4 text-sm">
@@ -8,7 +9,7 @@ export default function RelatorioYane({ conteudo }) {
       {(conteudo.vazamentos || []).map((v, i) => <article key={i} className="border rounded-xl p-3 mb-2">
         <strong>{v.disciplina} — {v.assunto}: {v.erros}/{v.total} erros</strong>
         <p>{v.o_que_prova_cobra}</p>
-        <p className="text-xs text-stone-500">BNCC referência: {(v.bncc_codigos || []).join(', ')} · recorrência no banco: {v.recorrencia_banco}</p>
+        <p className="text-xs text-stone-500">BNCC referência: {bnccTexto(v.bncc_codigos)} · recorrência no banco: {v.recorrencia_banco}</p>
         <p>{v.acao}</p>
       </article>)}
     </div>

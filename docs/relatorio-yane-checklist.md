@@ -16,3 +16,7 @@ Ordem: backup → migration 09 → verificação 09 → preview → testes → a
 - [ ] Autônomo/Completo: simulado ordem/tempo, anulada fora nota, imagem+descrição oculta, gabarito só após entrega, assunto não aparece antes da resposta.
 - [ ] Professora: área, PDF equipe com gabarito, liberar simulado, upgrade.
 - [ ] Outro instituto/sem instituto_alvo sem acesso.
+
+## Correção grants/BNCC
+- [ ] Verificação 09: anon/public sem select em relatorios_yane; authenticated com select sob RLS.
+- [ ] BNCC aparece como lista de códigos, sem erro se vier texto legado.
