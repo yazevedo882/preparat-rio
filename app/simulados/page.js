@@ -6,6 +6,9 @@ import Header from '../../components/Header';
 import { useAuth } from '../AuthProvider';
 import { supabase } from '../../lib/supabaseClient';
 import { ehEquipe, temRecurso } from '../../lib/acesso';
+import TextoFormatado from '../../components/TextoFormatado';
+import RedacaoEntrega from '../../components/RedacaoEntrega';
+import { temaRedacaoIFRN } from '../../lib/redacaoTemas';
 
 const LETRAS = ['A', 'B', 'C', 'D', 'E'];
 
@@ -23,6 +26,9 @@ export default function Simulados() {
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(true);
   const [enviando, setEnviando] = useState(false);
+  const [redacaoEntregue, setRedacaoEntregue] = useState(false);
+  const [mostrarRedacao, setMostrarRedacao] = useState(false);
+  const [restante, setRestante] = useState(null);
 
   const podeSimulado = temRecurso(acesso, 'simulado', profile);
 
@@ -48,6 +54,12 @@ export default function Simulados() {
     });
   }, [loading, user, podeSimulado]);
 
+  useEffect(() => {
+    if (restante === null || restante <= 0 || resultado) return;
+    const t = setTimeout(() => setRestante(restante - 1), 1000);
+    return () => clearTimeout(t);
+  }, [restante, resultado]);
+
   async function iniciar(item) {
     setErro('');
     setEnviando(true);
@@ -72,6 +84,9 @@ export default function Simulados() {
       setRespostas({});
       setResultado(null);
       setIndice(0);
+      setRedacaoEntregue(false);
+      setMostrarRedacao(false);
+      setRestante((item.tempo_minutos || 240) * 60);
     } catch (e) {
       setErro(e.message || 'Não foi possível iniciar o simulado.');
     }
@@ -97,6 +112,11 @@ export default function Simulados() {
   }
 
   async function entregar() {
+    if ((simulado?.instituto || '').toUpperCase() === 'IFRN' && !redacaoEntregue) {
+      setMostrarRedacao(true);
+      setErro('Simulado IFRN inclui a redação do ano. Entregue a redação (digitada ou foto) antes de entregar o simulado.');
+      return;
+    }
     setEnviando(true);
     setErro('');
     const { data, error } = await supabase.rpc('entregar_tentativa', {
@@ -167,6 +187,7 @@ export default function Simulados() {
             <div className="flex flex-wrap justify-between gap-2 text-xs text-stone-500 mb-3">
               <span>{simulado.titulo}</span>
               <span>Questão {indice + 1} de {questoes.length}</span>
+              {restante !== null && <span>Tempo restante: {Math.floor(Math.max(restante,0)/3600)}h{String(Math.floor((Math.max(restante,0)%3600)/60)).padStart(2,'0')}m{String(Math.max(restante,0)%60).padStart(2,'0')}s</span>}
             </div>
             {questao.anulada && (
               <p className="inline-block bg-amber-50 border border-amber-300 text-amber-800 text-xs font-semibold px-3 py-1 rounded-full mb-3">
@@ -178,7 +199,7 @@ export default function Simulados() {
             </p>
             {questao.texto_apoio && (
               <div className="bg-stone-50 border border-stone-200 rounded-xl p-4 text-sm whitespace-pre-wrap mb-4">
-                {questao.texto_apoio}
+                <TextoFormatado texto={questao.texto_apoio} />
               </div>
             )}
             {imagens.map((url, i) => (
@@ -201,7 +222,7 @@ export default function Simulados() {
                 {descricaoAberta && <p className="text-sm text-stone-600 mt-2 whitespace-pre-wrap">{questao.descricao_visual}</p>}
               </div>
             )}
-            <p className="text-sm text-slate-900 whitespace-pre-wrap mb-4">{questao.enunciado}</p>
+            <p className="text-sm text-slate-900 whitespace-pre-wrap mb-4"><TextoFormatado texto={questao.enunciado} /></p>
             <div className="space-y-2 mb-5">
               {(questao.opcoes || []).map((opcao, i) => {
                 const letra = LETRAS[i];
@@ -213,7 +234,7 @@ export default function Simulados() {
                     disabled={enviando}
                     className={`w-full flex gap-3 items-center text-left p-3 rounded-lg border-2 ${marcada ? 'border-emerald-700 bg-emerald-50' : 'border-stone-300'}`}
                   >
-                    <strong>{letra}</strong><span className="text-sm">{opcao}</span>
+                    <strong>{letra}</strong><span className="text-sm"><TextoFormatado texto={opcao} /></span>
                   </button>
                 );
               })}
@@ -231,12 +252,28 @@ export default function Simulados() {
           </section>
         )}
 
+        {simulado && !resultado && (simulado.instituto || '').toUpperCase() === 'IFRN' && temaRedacaoIFRN(simulado.ano || simulado.prova_codigo) && (
+          <section className="card mt-4 space-y-3">
+            <button onClick={() => setMostrarRedacao((v) => !v)} className="border rounded-lg px-4 py-2 text-sm">
+              {mostrarRedacao ? 'Ocultar redação' : redacaoEntregue ? 'Redação entregue ✓' : 'Redação do ano (obrigatória no IFRN)'}
+            </button>
+            {mostrarRedacao && !redacaoEntregue && (
+              <RedacaoEntrega
+                tema={temaRedacaoIFRN(simulado.ano || simulado.prova_codigo)}
+                tentativaId={tentativaId}
+                simuladoId={simulado.simulado_id}
+                onEntregue={() => setRedacaoEntregue(true)}
+              />
+            )}
+          </section>
+        )}
+
         {resultado && (
           <section className="card">
             <p className="text-xs uppercase tracking-wider text-stone-400">Resultado</p>
             <p className="text-3xl font-bold">{resultado.acertos} / {resultado.total}</p>
             <p className="text-sm text-stone-600 mb-4">
-              {resultado.respondidas} pontuáveis respondidas · {resultado.erros} erro(s)
+              {(simulado?.instituto || '').toUpperCase() === 'IFRN' ? 'Redação: entregue, aguardando correção (sem nota automática). ' : ''}{resultado.respondidas} pontuáveis respondidas · {resultado.erros} erro(s)
               {resultado.total_anuladas ? ` · ${resultado.total_anuladas} anulada(s) fora da nota` : ''}
             </p>
             <div className="space-y-2">

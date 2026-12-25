@@ -33,6 +33,7 @@ export default function Header() {
           {user ? (
             <>
               {temRecurso(acesso, 'simulado', profile) && <Link href="/simulados" className={link('/simulados')}>Simulados</Link>}
+              {temRecurso(acesso, 'simulado', profile) && (ehEquipe(acesso, profile) || (profile?.instituto_alvo || '').toUpperCase() === 'IFRN') && <Link href="/redacao" className={link('/redacao')}>Redação</Link>}
               {!ehEquipe(acesso, profile) && acesso?.plano_codigo && acesso.plano_codigo !== 'completo' && (
                 <Link href="/upgrade" className={link('/upgrade')}>Upgrade</Link>
               )}
