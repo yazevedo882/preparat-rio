@@ -46,6 +46,17 @@ Conta Autônomo/Completo:
 Conta professora/equipe:
 - [ ] Área da professora abre; liberar acesso, gerar código, suspender e
       reativar funcionam como antes.
+- [ ] Liberação direta Autônomo: escolher aluno já cadastrado, plano
+      Autônomo e tocar “Liberar para aluno escolhido”. A confirmação deve
+      nomear aluno/plano. Se o aluno já estiver logado na tela de código,
+      ele toca “Já fui liberado — verificar acesso” ou atualiza a página;
+      a sessão antiga não recarrega `meu_acesso()` sozinha.
+- [ ] Código de ativação continua como caminho separado para compra sem
+      conta ou resgate pelo próprio aluno; resgatar recarrega a sessão.
+- [ ] Se a liberação direta mostrar erro, copiar a mensagem inteira antes
+      de tentar código. Para conferir se a RPC existe no banco real, rodar
+      somente leitura no SQL Editor/Database:
+      `select proname, pg_get_function_identity_arguments(oid) from pg_proc where pronamespace = 'public'::regnamespace and proname in ('liberar_matricula_manual','gerar_codigo_ativacao','resgatar_codigo_ativacao','alterar_status_matricula','meu_acesso');`
 - [ ] PDF da equipe sai com gabarito (abrir o arquivo e conferir),
       inclusive alternativa E rotulada.
 - [ ] Publicar simulado e liberar por instituto/turma/aluno; liberar de

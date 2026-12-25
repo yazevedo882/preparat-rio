@@ -65,8 +65,14 @@ export default function LiberarAcesso() {
       p_fim_em: fim,
       p_observacoes: 'Liberação manual pela área do professor',
     });
-    if (error) setErro(error.message);
-    else { setSucesso('Acesso liberado para o aluno.'); await carregar(); }
+    if (error) {
+      setErro(`Não foi possível liberar diretamente: ${error.message}`);
+    } else {
+      const aluno = alunos.find((a) => a.id === alunoId);
+      const nomePlano = PLANOS.find((p) => p.codigo === plano)?.nome || plano;
+      setSucesso(`Acesso ${nomePlano} liberado para ${aluno?.nome || aluno?.email || 'o aluno escolhido'}. Se ele já estiver logado, peça para tocar em “Já fui liberado — verificar acesso” ou atualizar a página.`);
+      await carregar();
+    }
     setSalvando(false);
   }
 
