@@ -6,6 +6,7 @@ import { useAuth } from '../AuthProvider';
 import { apiFetch } from '../../lib/apiFetch';
 import { supabase } from '../../lib/supabaseClient';
 import LiberarAcesso from '../../components/LiberarAcesso';
+import PedidosUpgradeProfessora from '../../components/PedidosUpgradeProfessora';
 import SimuladosProfessora from '../../components/SimuladosProfessora';
 
 // Remove acentos e caracteres especiais do nome do arquivo para não quebrar o upload no Supabase Storage
@@ -844,6 +845,7 @@ export default function Professor() {
     <Shell>
       <div className="space-y-3">
         <button onClick={() => setModo('escolher')} className="text-xs text-stone-400 font-mono underline">◂ voltar</button>
+        <PedidosUpgradeProfessora />
         <LiberarAcesso />
       </div>
     </Shell>

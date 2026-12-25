@@ -172,3 +172,37 @@ Ordem segura desta correção:
 5. Em Matrículas recentes, conferir e-mail, copiar/enviar e excluir uma
    matrícula de teste com confirmação. Antes da 07 a UI cancela e esconde da
    lista padrão; depois da 07 apaga matrícula/códigos/eventos.
+
+## Upgrade de plano pagando a diferença (25/12/2026)
+
+Yasmim escolheu: aluno pede upgrade e paga a diferença. Implementado no PR
+draft #6, sem aplicar migration em produção.
+
+Desenho:
+- Só upgrade para plano superior: Treino→Autônomo, Treino→Completo e
+  Autônomo→Completo. Sem downgrade.
+- Preços fechados: Treino R$ 47/mês ou R$ 127/ciclo; Autônomo R$ 150/mês ou
+  R$ 397/ciclo; Completo R$ 247/mês ou R$ 697/ciclo.
+- Diferença integral da modalidade escolhida, sem proporcional por dias
+  restantes: Treino→Autônomo R$ 103 mensal / R$ 270 ciclo;
+  Treino→Completo R$ 200 mensal / R$ 570 ciclo;
+  Autônomo→Completo R$ 97 mensal / R$ 300 ciclo.
+- Data final da matrícula é preservada. Respostas, tentativas, perfil e
+  instituto_alvo não são apagados nem recriados.
+- Pagamento da diferença é externo nesta etapa. Checkout Hotmart de plano
+  cheio não confirma upgrade automaticamente; não há webhook, cupom ou
+  confirmação automática inventada. Se houver link específico da diferença,
+  configurar `NEXT_PUBLIC_UPGRADE_PAGAMENTO_URL`; contato opcional em
+  `NEXT_PUBLIC_UPGRADE_WHATSAPP_URL`. Sem configuração, a tela manda aguardar
+  Pix/Hotmart da diferença enviado pela professora.
+- Professora vê pedidos pendentes com nome/e-mail/plano atual/alvo/diferença,
+  confirma pagamento fora do app e aprova/recusa. Aprovação atualiza a mesma
+  matrícula ativa e registra evento; aluno verifica acesso e entra sem código.
+
+Ordem segura:
+1. Backup/export do Supabase.
+2. Aplicar migrations 06 e 07 na ordem já documentada, testar acesso.
+3. Aplicar `supabase/08_upgrade_plano.sql` no SQL Editor/Database somente
+   com aprovação; rodar verificação no fim do arquivo.
+4. Configurar link de pagamento da diferença, se existir, antes de divulgar.
+5. Retestar checklist de upgrade com contas de teste antes de aluno real.

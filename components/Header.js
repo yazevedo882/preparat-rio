@@ -26,6 +26,9 @@ export default function Header() {
           {user ? (
             <>
               {temRecurso(acesso, 'simulado', profile) && <Link href="/simulados" className={link}>Simulados</Link>}
+              {!ehEquipe(acesso, profile) && acesso?.plano_codigo && acesso.plano_codigo !== 'completo' && (
+                <Link href="/upgrade" className={link}>Upgrade</Link>
+              )}
               {temRecurso(acesso, 'relatorio', profile) && <Link href="/analise-erros" className={link}>Analisar prova</Link>}
               {temRecurso(acesso, 'relatorio', profile) && <Link href="/desempenho" className={link}>Desempenho</Link>}
               {ehEquipe(acesso, profile) && <Link href="/professor" className={link}>Área do professor</Link>}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import Header from '../../components/Header';
 import { useAuth } from '../AuthProvider';
 import { supabase } from '../../lib/supabaseClient';
@@ -128,7 +129,14 @@ export default function Simulados() {
         {erro && <p className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl p-3 mb-4">{erro}</p>}
 
         {!podeSimulado && (
-          <section className="card"><p className="text-sm">Seu plano atual não inclui simulados.</p></section>
+          <section className="card text-sm space-y-2">
+            <p>Seu plano atual não inclui simulados.</p>
+            {acesso?.plano_codigo && (
+              <Link href="/upgrade" className="underline text-emerald-700">
+                Pedir upgrade pagando a diferença
+              </Link>
+            )}
+          </section>
         )}
 
         {podeSimulado && !simulado && (

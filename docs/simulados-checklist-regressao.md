@@ -92,3 +92,39 @@ Conta professora/equipe:
 
 - [ ] Registrar: migrations aplicadas/pendentes, PR mergeado ou não,
       produção e main iguais ou não, itens testados × pendentes.
+
+## Upgrade de plano pagando a diferença
+
+Conta sem plano:
+- [ ] Continua em "Acesso aguardando liberação"; não consegue pedir upgrade
+      antes de ter plano ativo.
+
+Conta Treino:
+- [ ] Vê plano atual, validade, Autônomo e Completo como opções superiores.
+- [ ] Diferença mensal: Autônomo R$ 103, Completo R$ 200.
+- [ ] Diferença do ciclo: Autônomo R$ 270, Completo R$ 570.
+- [ ] Pedir Autônomo cria 1 pedido pendente; pedir de novo não duplica.
+- [ ] Cancelar pedido pendente mantém Treino e permite pedir outro depois.
+- [ ] Treino continua treinando e PDF do aluno continua sem gabarito.
+
+Conta Autônomo:
+- [ ] Vê só Completo como upgrade; diferença R$ 97 mensal / R$ 300 ciclo.
+- [ ] Não vê downgrade para Treino.
+- [ ] Simulado/relatório/cronograma continuam como antes do pedido.
+
+Conta Completo:
+- [ ] Não vê opção de upgrade; tela diz que já está no plano mais alto.
+
+Conta professora/equipe:
+- [ ] Pedidos pendentes mostram nome, e-mail cadastrado, instituto-alvo,
+      plano atual/alvo, modalidade, diferença e validade. E-mail só na equipe.
+- [ ] Recusar pedido não muda plano nem matrícula do aluno.
+- [ ] Aprovar só depois de confirmar pagamento da diferença fora do app;
+      checkout de plano cheio não é confirmação automática.
+- [ ] Aprovar Treino→Autônomo atualiza a mesma matrícula, preserva fim,
+      respostas e instituto_alvo; aluno verifica acesso e ganha simulado.
+- [ ] Aprovar Autônomo→Completo libera ao vivo/acompanhamento sem criar
+      segunda matrícula ativa fantasma.
+- [ ] Aluno de outro instituto continua sem ver simulado alheio após upgrade.
+- [ ] Liberar acesso direto, código de ativação, suspender/reativar e PDF da
+      equipe com gabarito continuam funcionando.
