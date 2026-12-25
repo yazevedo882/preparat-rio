@@ -803,31 +803,37 @@ export default function Professor() {
   // Tela: escolher modo
   if (modo === 'escolher') return (
     <Shell>
-      <div className="bg-white border-2 border-slate-900 rounded-2xl p-5">
+      <div className="bg-white border border-stone-200 rounded-2xl shadow-[0_2px_16px_rgba(0,0,0,0.03)] p-5">
         <div className="flex justify-between items-center mb-5">
           <Link href="/" className="text-xs text-stone-400 font-mono underline">◂ voltar</Link>
           <span className="text-xs font-mono text-stone-500 uppercase tracking-wider">Área do professor</span>
         </div>
         {sucesso && <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 mb-4 text-xs text-emerald-700">{sucesso}</div>}
+        <p className="text-[11px] font-mono uppercase tracking-widest text-stone-400 mb-2">Acesso do aluno</p>
+        <Link href="/professor/trilha" className="block w-full text-left bg-emerald-700 text-white rounded-2xl p-4 mb-5 hover:bg-emerald-800 transition-colors duration-150">
+          <p className="font-mono font-bold text-sm">🧭 Liberar trilha completa</p>
+          <p className="text-xs text-emerald-50/90 mt-1">Aluno + plano + instituto/campus + simulado inicial, num fluxo só, com checklist antes de liberar</p>
+        </Link>
+        <p className="text-[11px] font-mono uppercase tracking-widest text-stone-400 mb-2">Questões</p>
         <p className="text-sm text-stone-600 mb-4">Como você quer adicionar questões?</p>
         <div className="space-y-3">
-          <button onClick={() => { setModo('manual'); setErro(''); setSucesso(''); setForm({...CAMPOS_VAZIOS}); }} className="w-full text-left border-2 border-slate-900 rounded-xl p-4 hover:bg-stone-50 transition">
+          <button onClick={() => { setModo('manual'); setErro(''); setSucesso(''); setForm({...CAMPOS_VAZIOS}); }} className="w-full text-left border border-stone-200 rounded-2xl p-4 hover:bg-stone-50 hover:border-stone-300 transition-colors duration-150">
             <p className="font-mono font-bold text-sm text-slate-900">✏️ Manual</p>
             <p className="text-xs text-stone-500 mt-1">Digita uma questão por vez com sugestão de IA</p>
           </button>
-          <button onClick={() => { setModo('texto'); setErro(''); setSucesso(''); setTextoProva(''); setArquivosImagem([]); setArquivoPdf(null); }} className="w-full text-left border-2 border-slate-900 rounded-xl p-4 hover:bg-stone-50 transition">
+          <button onClick={() => { setModo('texto'); setErro(''); setSucesso(''); setTextoProva(''); setArquivosImagem([]); setArquivoPdf(null); }} className="w-full text-left border border-stone-200 rounded-2xl p-4 hover:bg-stone-50 hover:border-stone-300 transition-colors duration-150">
             <p className="font-mono font-bold text-sm text-slate-900">📄 PDF, foto ou texto da prova</p>
             <p className="text-xs text-stone-500 mt-1">Envia o PDF, uma foto ou cola o texto — a IA extrai e classifica todas as questões automaticamente</p>
           </button>
-          <button onClick={() => { setModo('editar'); setErro(''); setSucesso(''); buscarQuestoesSalvas(); }} className="w-full text-left border-2 border-slate-900 rounded-xl p-4 hover:bg-stone-50 transition">
+          <button onClick={() => { setModo('editar'); setErro(''); setSucesso(''); buscarQuestoesSalvas(); }} className="w-full text-left border border-stone-200 rounded-2xl p-4 hover:bg-stone-50 hover:border-stone-300 transition-colors duration-150">
             <p className="font-mono font-bold text-sm text-slate-900">✏️ Editar questão salva</p>
             <p className="text-xs text-stone-500 mt-1">Corrigir ou atualizar questões já cadastradas</p>
           </button>
-          <button onClick={() => { setModo('simulados'); setErro(''); setSucesso(''); }} className="w-full text-left border-2 border-emerald-700 rounded-xl p-4 hover:bg-emerald-50 transition">
+          <button onClick={() => { setModo('simulados'); setErro(''); setSucesso(''); }} className="w-full text-left border border-emerald-300 rounded-2xl p-4 hover:bg-emerald-50 transition-colors duration-150">
             <p className="font-mono font-bold text-sm text-slate-900">🧭 Simulados por instituto</p>
             <p className="text-xs text-stone-500 mt-1">Publicar e liberar somente para alunos do instituto do simulado</p>
           </button>
-          <button onClick={() => { setModo('acesso'); setErro(''); setSucesso(''); }} className="w-full text-left border-2 border-emerald-700 rounded-xl p-4 hover:bg-emerald-50 transition">
+          <button onClick={() => { setModo('acesso'); setErro(''); setSucesso(''); }} className="w-full text-left border border-emerald-300 rounded-2xl p-4 hover:bg-emerald-50 transition-colors duration-150">
             <p className="font-mono font-bold text-sm text-slate-900">🔐 Liberar acesso</p>
             <p className="text-xs text-stone-500 mt-1">Matrículas por plano, código de ativação e suspensão</p>
           </button>
