@@ -134,6 +134,7 @@ export default function Home() {
   const [erroResposta, setErroResposta] = useState('');
   const [codigoAtivacao, setCodigoAtivacao] = useState('');
   const [ativando, setAtivando] = useState(false);
+  const [verificandoAcesso, setVerificandoAcesso] = useState(false);
   const [erroAtivacao, setErroAtivacao] = useState('');
 
   useEffect(() => {
@@ -419,8 +420,31 @@ export default function Home() {
         <div className="bg-white border border-stone-200 rounded-2xl p-5 max-w-md text-center">
           <p className="text-sm uppercase tracking-wider text-stone-400 mb-2">Acesso aguardando liberação</p>
           <p className="text-sm text-stone-700 mb-4">
-            Sua conta ainda não tem um plano ativo. Se você recebeu um código de ativação, digite abaixo.
+            Sua conta ainda não tem um plano ativo nesta sessão. Se a professora já liberou seu acesso, verifique novamente. Se você recebeu um código de ativação, digite abaixo.
           </p>
+          {(user?.email || profile?.email) && (
+            <p className="text-xs text-stone-500 mb-4 break-all">
+              Conta logada: <span className="font-mono text-slate-900">{user?.email || profile?.email}</span>
+            </p>
+          )}
+          <button
+            type="button"
+            disabled={verificandoAcesso}
+            onClick={async () => {
+              setVerificandoAcesso(true);
+              setErroAtivacao('');
+              const acessoAtual = await recarregarAcesso();
+              if (temRecurso(acessoAtual, 'treino', profile)) {
+                window.location.reload();
+                return;
+              }
+              setErroAtivacao('Ainda não encontrei plano ativo para esta conta. Confira se a liberação foi feita para este e-mail.');
+              setVerificandoAcesso(false);
+            }}
+            className="w-full border-2 border-emerald-700 text-emerald-800 text-sm font-semibold py-2.5 rounded-lg disabled:opacity-50 mb-4"
+          >
+            {verificandoAcesso ? 'Verificando...' : 'Já fui liberado — verificar acesso'}
+          </button>
           <form
             className="space-y-2 mb-4"
             onSubmit={async (e) => {

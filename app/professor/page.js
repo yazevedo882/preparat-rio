@@ -6,6 +6,8 @@ import { useAuth } from '../AuthProvider';
 import { apiFetch } from '../../lib/apiFetch';
 import { supabase } from '../../lib/supabaseClient';
 import LiberarAcesso from '../../components/LiberarAcesso';
+import PedidosUpgradeProfessora from '../../components/PedidosUpgradeProfessora';
+import SimuladosProfessora from '../../components/SimuladosProfessora';
 
 // Remove acentos e caracteres especiais do nome do arquivo para não quebrar o upload no Supabase Storage
 function sanitizeFileName(fileName) {
@@ -816,6 +818,10 @@ export default function Professor() {
             <p className="font-mono font-bold text-sm text-slate-900">✏️ Editar questão salva</p>
             <p className="text-xs text-stone-500 mt-1">Corrigir ou atualizar questões já cadastradas</p>
           </button>
+          <button onClick={() => { setModo('simulados'); setErro(''); setSucesso(''); }} className="w-full text-left border-2 border-emerald-700 rounded-xl p-4 hover:bg-emerald-50 transition">
+            <p className="font-mono font-bold text-sm text-slate-900">🧭 Simulados por instituto</p>
+            <p className="text-xs text-stone-500 mt-1">Publicar e liberar somente para alunos do instituto do simulado</p>
+          </button>
           <button onClick={() => { setModo('acesso'); setErro(''); setSucesso(''); }} className="w-full text-left border-2 border-emerald-700 rounded-xl p-4 hover:bg-emerald-50 transition">
             <p className="font-mono font-bold text-sm text-slate-900">🔐 Liberar acesso</p>
             <p className="text-xs text-stone-500 mt-1">Matrículas por plano, código de ativação e suspensão</p>
@@ -825,11 +831,21 @@ export default function Professor() {
     </Shell>
   );
 
+  if (modo === 'simulados') return (
+    <Shell>
+      <div className="space-y-3">
+        <button onClick={() => setModo('escolher')} className="text-xs text-stone-400 font-mono underline">◂ voltar</button>
+        <SimuladosProfessora />
+      </div>
+    </Shell>
+  );
+
   // Tela: liberar acesso por plano
   if (modo === 'acesso') return (
     <Shell>
       <div className="space-y-3">
         <button onClick={() => setModo('escolher')} className="text-xs text-stone-400 font-mono underline">◂ voltar</button>
+        <PedidosUpgradeProfessora />
         <LiberarAcesso />
       </div>
     </Shell>
@@ -1186,7 +1202,7 @@ export default function Professor() {
                   setQuestaoEditando(obj);
                   setErro(''); setSucesso('');
                 }} className="flex-1 text-left">
-                  <p className="text-xs font-mono text-stone-400">{q.disciplina} · {q.assunto} · gabarito {q.correta}</p>
+                  <p className="text-xs font-mono text-stone-400">{q.disciplina} · {q.assunto} · {q.anulada ? 'questão anulada' : `gabarito ${q.correta || '—'}`}</p>
                   <p className="text-sm text-slate-900 mt-1 line-clamp-2">{q.enunciado}</p>
                 </button>
               </div>
