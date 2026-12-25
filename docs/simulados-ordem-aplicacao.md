@@ -148,3 +148,27 @@ Geografia 114, Ciências da Natureza 90, Ciências Humanas 30.
   regra de calendário é dela (ciclo de 12 semanas).
 - `provas/prova_questoes` antigas: manter aba Provas como está ou migrar
   para `simulados` depois do diagnóstico. Não mexer agora.
+
+
+## Correção da liberação direta e limpeza de testes (25/12/2026)
+
+Reteste da Yasmim mostrou que liberar direto ainda não refletia para o aluno,
+embora código de ativação funcionasse. Hipóteses tratadas no PR #6:
+seletor de aluno só por nome confundia contas de teste duplicadas;
+`inicio_em` vindo do relógio do aparelho podia ficar no futuro para
+`meu_acesso()`; liberar de novo criava matrículas repetidas.
+
+Ordem segura desta correção:
+1. Rodar `supabase/00_diagnostico_liberacao_direta.sql` somente leitura e
+   conferir funções, matrículas recentes, `inicio_no_futuro` e duplicidades.
+2. Backup/export do Supabase.
+3. Aplicar `supabase/07_corrige_liberacao_direta_e_exclusao_teste.sql` no
+   SQL Editor/Database somente com aprovação. Ela clamp a liberação direta
+   para o relógio do banco, reaproveita matrícula ativa do mesmo aluno/plano
+   e cria `excluir_matricula_teste` sem apagar conta/perfil/respostas.
+4. Rodar a verificação no fim da 07 e retestar: sem plano fica na espera;
+   professora libera Autônomo direto pelo nome — e-mail; aluno verifica e
+   entra sem código; Treino segue; código continua só para sem conta.
+5. Em Matrículas recentes, conferir e-mail, copiar/enviar e excluir uma
+   matrícula de teste com confirmação. Antes da 07 a UI cancela e esconde da
+   lista padrão; depois da 07 apaga matrícula/códigos/eventos.
