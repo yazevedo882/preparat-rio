@@ -408,8 +408,10 @@ export default function Home() {
 
   if (tela === 'carregando') {
     return (
-      <div className="min-h-screen bg-stone-100 flex items-center justify-center p-4">
-        <p className="text-sm text-stone-400 uppercase tracking-wider">Carregando banco de questões...</p>
+      <div className="min-h-screen bg-stone-50 flex items-center justify-center p-4">
+        <div className="w-full max-w-lg space-y-3" aria-label="Carregando banco de questões">
+          <div className="skeleton h-8 w-2/3" /><div className="skeleton h-40" /><div className="skeleton h-24" />
+        </div>
       </div>
     );
   }
@@ -681,7 +683,10 @@ export default function Home() {
               <p className="text-sm text-red-600 mt-3">PDF: {erroPdf}</p>
             )}
             {encontradas.length === 0 && (
-              <p className="text-sm text-stone-500 mt-3">Nenhuma questão combina com esses filtros. Remova um filtro para ver mais opções.</p>
+              <div className="mt-4 rounded-2xl border border-dashed border-stone-300 bg-stone-50 p-5 text-center">
+                <p className="font-serif text-base text-slate-900">Nenhuma questão com esses filtros</p>
+                <p className="text-sm text-stone-500 mt-1">Tente ampliar o assunto ou remover um filtro para ver mais opções.</p>
+              </div>
             )}
           </div>
         )}
@@ -705,9 +710,9 @@ export default function Home() {
                 Questão {indice + 1} de {lista.length} · {respostas.filter((r) => r.acertou).length} acerto{respostas.filter((r) => r.acertou).length === 1 ? '' : 's'}
               </span>
             </div>
-            <div className="w-full bg-stone-200 rounded-full h-2 mb-4" aria-label={`Progresso: questão ${indice + 1} de ${lista.length}`}>
+            <div className="w-full bg-stone-200 rounded-full h-1.5 mb-5" aria-label={`Progresso: questão ${indice + 1} de ${lista.length}`}>
               <div
-                className="bg-emerald-600 h-2 rounded-full transition-all"
+                className="bg-emerald-600 h-1.5 rounded-full transition-all duration-200"
                 style={{ width: `${((indice + (respondida ? 1 : 0)) / lista.length) * 100}%` }}
               />
             </div>
@@ -746,7 +751,7 @@ export default function Home() {
                   className="w-full max-w-xs mx-auto my-3 rounded-lg border border-stone-200"
                 />
               ))}
-            <p className="text-sm text-slate-900 mb-4 leading-relaxed">{lista[indice].enunciado}</p>
+            <p className="text-base text-slate-900 mb-5 leading-[1.7]">{lista[indice].enunciado}</p>
             <div className="space-y-2 mb-4">
               {lista[indice].opcoes.map((opcao, i) => {
                 const letra = LETRAS[i];
@@ -771,7 +776,7 @@ export default function Home() {
                     key={letra}
                     onClick={() => { if (!respondida) { setSelecionada(letra); setErroResposta(''); } }}
                     disabled={respondida}
-                    className={`w-full flex items-center gap-3 p-3 rounded-lg border-2 text-left transition ${borda}`}
+                    className={`w-full flex items-center gap-3 p-3.5 rounded-xl border-2 text-left transition-colors duration-150 ${borda}`}
                   >
                     <span className={`flex items-center justify-center w-8 h-8 rounded-full border-2 font-bold text-sm flex-shrink-0 ${bolha}`}>
                       {letra}

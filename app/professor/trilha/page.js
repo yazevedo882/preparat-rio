@@ -5,7 +5,7 @@ import { useAuth } from '../../AuthProvider';
 import LiberarTrilhaCompleta from '../../../components/LiberarTrilhaCompleta';
 
 // Rota nova e aditiva: os fluxos antigos de /professor continuam intactos.
-// Depois do teste no preview, o link desta rota entra no menu da professora.
+// Link visível no Header (equipe) e no topo da área do professor.
 export default function ProfessorTrilha() {
   const { user, profile, loading } = useAuth();
 
@@ -23,7 +23,7 @@ export default function ProfessorTrilha() {
           ◂ voltar para a área do professor
         </Link>
 
-        {loading && <p className="text-sm text-stone-500">Carregando...</p>}
+        {loading && (<div className="space-y-3" aria-label="Carregando"><div className="skeleton h-24" /><div className="skeleton h-40" /></div>)}
 
         {!loading && !user && (
           <div className="bg-white border-2 border-slate-900 rounded-2xl p-5">

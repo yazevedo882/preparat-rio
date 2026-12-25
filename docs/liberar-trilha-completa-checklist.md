@@ -91,3 +91,15 @@ liberado pela metade. Isso é esperado, não é regressão dos fluxos antigos.
   localmente. O build que vale é o preview da Vercel deste PR.
 - Migration não aplicada em produção neste PR.
 - Sem merge sem teste da Yasmim.
+
+## Botão visível + fase 1 de polimento (25/12/2026)
+
+- Header da equipe: botão "Liberar trilha" ao lado de "Área do professor",
+  com estado ativo por rota; aluno não vê.
+- Topo da área do professor: card em destaque "Liberar trilha completa"
+  antes das opções de questões, com seções Acesso do aluno / Questões.
+- Fase 1 visual sem mudar handler/fluxo: navegação em pílulas, bordas
+  suaves nos cards da professora, skeleton no carregamento, empty state
+  de filtros, enunciado maior (16px/1.7), alternativas mais espaçadas e
+  barra de progresso discreta. Conferir no preview: responder, explicação,
+  PDF com/sem gabarito, simulado, relatório e os bloqueios da trilha.
