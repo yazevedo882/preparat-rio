@@ -59,86 +59,75 @@ export default function Login() {
     setAviso('Se houver uma conta com esse e-mail, enviamos um link para você criar uma nova senha. Confira também a caixa de spam.');
   }
 
-  return (
-    <div className="min-h-screen bg-stone-100 flex items-start justify-center p-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-4">
-          <h1 className="font-mono text-2xl font-bold tracking-widest text-slate-900">QUESTÕES IF</h1>
-          <p className="text-xs text-stone-500 mt-1">entrar na sua conta</p>
-        </div>
+  const campo = 'flex items-center gap-3 rounded-2xl border border-stone-300 bg-white/70 px-4 focus-within:border-emerald-700 focus-within:ring-2 focus-within:ring-emerald-700/30';
+  const entrada = 'min-w-0 flex-1 bg-transparent py-3.5 text-base text-slate-900 focus:outline-none';
+  const link = 'font-medium text-emerald-800 underline underline-offset-4';
 
-        <div className="bg-white border-2 border-slate-900 rounded-2xl p-5">
-          <form onSubmit={entrar}>
-            <div className="space-y-3">
-              <div>
-                <label htmlFor="email" className="block text-xs font-mono uppercase tracking-wider text-stone-500 mb-1">E-mail</label>
-                <input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="seu@email.com"
-                  className="w-full border border-stone-300 rounded-lg p-2.5 bg-stone-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
-                />
-              </div>
-              <div>
-                <label htmlFor="senha" className="block text-xs font-mono uppercase tracking-wider text-stone-500 mb-1">Senha</label>
-                <div className="flex gap-2">
-                  <input
-                    id="senha"
-                    type={mostrarSenha ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    value={senha}
-                    onChange={(e) => setSenha(e.target.value)}
-                    placeholder="••••••••"
-                    className="flex-1 border border-stone-300 rounded-lg p-2.5 bg-stone-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setMostrarSenha((valor) => !valor)}
-                    className="border border-stone-300 rounded-lg px-3 text-xs text-stone-600 bg-white"
-                    aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
-                  >
-                    {mostrarSenha ? 'Ocultar' : 'Mostrar'}
-                  </button>
-                </div>
-              </div>
+  return (
+    <main className="min-h-screen bg-[#FBF8F0] lg:grid lg:grid-cols-[55%_45%]">
+      {/* Painel da marca: a foto em /public/login-painel.jpg cobre o nome; sem ela, ficam o degradê e o nome. */}
+      <div className="relative flex h-40 items-center justify-center overflow-hidden bg-gradient-to-br from-[#062816] via-[#021409] to-[#0d3a20] lg:h-auto">
+        <p className="text-3xl text-white lg:text-5xl">
+          Preparatório<span className="font-semibold text-lime-400">IF</span>
+        </p>
+        <div aria-hidden="true" className="absolute inset-0 hidden bg-cover bg-left lg:block" style={{ backgroundImage: "url('/login-painel.jpg')" }} />
+      </div>
+
+      <div className="flex items-center justify-center px-6 py-10">
+        <div className="w-full max-w-md">
+          <h1 className="font-serif text-5xl font-semibold text-[#062816] lg:text-7xl">Entrar</h1>
+          <p className="mt-2 text-lg text-stone-500">Acesse sua conta.</p>
+
+          <form onSubmit={entrar} noValidate className="mt-8">
+            <label htmlFor="email" className="mb-2 block text-sm font-semibold text-[#062816]">E-mail</label>
+            <div className={campo}>
+              <Icone d="M3 6h18v12H3zM3 7l9 7 9-7" />
+              <input id="email" type="email" autoComplete="email" value={email}
+                onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" className={entrada} />
             </div>
 
-            {erro && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-3 mt-4 text-xs text-red-700">{erro}</div>
-            )}
-            {aviso && (
-              <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 mt-4 text-xs text-emerald-800">{aviso}</div>
-            )}
+            <label htmlFor="senha" className="mb-2 mt-5 block text-sm font-semibold text-[#062816]">Senha</label>
+            <div className={campo}>
+              <Icone d="M6 10h12v10H6zM8.5 10V7a3.5 3.5 0 0 1 7 0v3" />
+              <input id="senha" type={mostrarSenha ? 'text' : 'password'} autoComplete="current-password" value={senha}
+                onChange={(e) => setSenha(e.target.value)} placeholder="••••••••" className={entrada} />
+              <button type="button" onClick={() => setMostrarSenha((valor) => !valor)} className="p-1"
+                aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}>
+                <Icone d={`M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z${mostrarSenha ? '' : 'M4 20L20 4'}`} />
+              </button>
+            </div>
 
-            <button
-              type="submit"
-              disabled={carregando}
-              className="w-full mt-4 bg-emerald-700 text-white font-mono uppercase tracking-wider text-sm font-bold py-3 rounded-lg disabled:bg-stone-300 transition"
-            >
-              {carregando ? 'Entrando...' : 'Entrar ▸'}
+            <div className="mt-3 text-right">
+              <button type="button" onClick={recuperarSenha} disabled={enviandoRecuperacao} className={`text-sm disabled:opacity-50 ${link}`}>
+                {enviandoRecuperacao ? 'Enviando link...' : 'Esqueci minha senha'}
+              </button>
+            </div>
+
+            {erro && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
+            {aviso && <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{aviso}</p>}
+
+            <button type="submit" disabled={carregando}
+              className="mt-5 w-full rounded-full bg-[#062816] py-4 text-lg font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60">
+              {carregando ? 'Entrando...' : 'Continuar →'}
             </button>
           </form>
 
-          <button
-            type="button"
-            onClick={recuperarSenha}
-            disabled={enviandoRecuperacao}
-            className="w-full text-xs underline text-stone-600 mt-4 disabled:opacity-50"
-          >
-            {enviandoRecuperacao ? 'Enviando link...' : 'Esqueci minha senha'}
-          </button>
-
-          <p className="text-xs text-stone-500 mt-4 text-center">
-            Ainda não tem conta?{' '}
-            <Link href="/cadastro-conta" className="underline text-slate-900 font-bold">
-              Criar conta
-            </Link>
+          <div className="my-7 flex items-center gap-4 text-sm text-stone-500">
+            <span className="h-px flex-1 bg-stone-300" />ou<span className="h-px flex-1 bg-stone-300" />
+          </div>
+          <p className="text-center text-sm text-stone-500">
+            Não tem conta? <Link href="/cadastro-conta" className={link}>Criar conta</Link>
           </p>
         </div>
       </div>
-    </div>
+    </main>
+  );
+}
+
+function Icone({ d }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-[#062816]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
   );
 }
