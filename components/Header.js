@@ -40,6 +40,7 @@ export default function Header() {
                 <Link href="/professor/redacoes" className={link('/professor/redacoes')}>Redações recebidas</Link>
                 <Link href="/professor/relatorios" className={link('/professor/relatorios')}>Relatórios Yane</Link>
                 <Link href="/" className={link('/')}>Banco / PDF</Link>
+                <Link href="/professor/ceo" className={link('/professor/ceo')}>Central CEO</Link>
                 <button onClick={sair} className="px-3 py-1.5 rounded-full text-stone-500 hover:text-slate-900 hover:bg-stone-100 transition-colors duration-150">Sair</button>
               </>
             ) : (
