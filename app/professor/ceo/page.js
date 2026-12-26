@@ -15,6 +15,50 @@ function textoDesempenho(d) {
   return d.observada ? `${base} · ${d.observada}` : `${base} · poucos dados para ler a dificuldade`;
 }
 
+
+// Texto do banco vem com markdown (**negrito**, *itálico*): renderiza
+// formatado, sem asterisco literal na tela. Sem HTML cru: só nós React.
+function inlineFormatado(texto, chaveBase) {
+  return String(texto || '')
+    .split(/(\*\*(?!\s)[\s\S]+?(?<!\s)\*\*|__(?!\s)[\s\S]+?(?<!\s)__|\*(?!\s)[^*\n]+?(?<!\s)\*|`[^`]+`)/g)
+    .map((parte, i) => {
+      const chave = `${chaveBase}-${i}`;
+      if (/^(\*\*|__)/.test(parte) && parte.length > 4) {
+        return <strong key={chave}>{inlineFormatado(parte.slice(2, -2), chave)}</strong>;
+      }
+      if (parte.startsWith('*') && parte.endsWith('*') && parte.length > 2) {
+        return <em key={chave}>{inlineFormatado(parte.slice(1, -1), chave)}</em>;
+      }
+      if (parte.startsWith('`') && parte.endsWith('`') && parte.length > 2) {
+        return <code key={chave}>{parte.slice(1, -1)}</code>;
+      }
+      // Marcador solto sem par não aparece; "*" de multiplicação fica.
+      return parte.replace(/\*\*/g, '');
+    });
+}
+
+function TextoFormatado({ texto, className = '' }) {
+  const paragrafos = String(texto || '').split(/\n{2,}/).map((t) => t.trim()).filter(Boolean);
+  return (
+    <div className={className}>
+      {paragrafos.map((paragrafo, pi) => (
+        <p key={pi} className={pi > 0 ? 'mt-2' : undefined}>
+          {paragrafo.split('\n').map((linha, li) => (
+            <span key={li}>
+              {li > 0 && <br />}
+              {inlineFormatado(linha.replace(/^#{1,6}\s+/, ''), `${pi}-${li}`)}
+            </span>
+          ))}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+function semMarkdown(texto) {
+  return String(texto || '').replace(/\*\*|__|[*`]/g, '').replace(/\s+/g, ' ').trim();
+}
+
 function fatias(filhos) {
   const total = filhos.reduce((s, f) => s + f.total, 0) || 1;
   let angulo = -Math.PI / 2;
@@ -45,11 +89,12 @@ export default function CentralCeo() {
   const [resultadoBusca, setResultadoBusca] = useState(null);
   const [erroBusca, setErroBusca] = useState('');
   const [buscando, setBuscando] = useState(false);
+  const [apoioAberto, setApoioAberto] = useState(false);
 
   const buscarChave = async () => {
     const chave = chaveBusca.trim();
     if (!chave || buscando) return;
-    setBuscando(true); setErroBusca(''); setResultadoBusca(null);
+    setBuscando(true); setErroBusca(''); setResultadoBusca(null); setApoioAberto(false);
     try {
       const r = await apiFetch(`/api/central-ceo/busca-chave?chave=${encodeURIComponent(chave)}`);
       const d = await r.json().catch(() => ({}));
@@ -119,44 +164,79 @@ export default function CentralCeo() {
         {erroBusca && <p className="mt-2 text-sm text-rose-700">{erroBusca}</p>}
         {resultadoBusca && (
           <div className="mt-3 border-t border-stone-100 pt-3">
-            <p className="text-sm font-semibold text-slate-900">{resultadoBusca.chave}
-              {resultadoBusca.anulada && <span className="ml-2 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">anulada</span>}
-              <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">gabarito: {resultadoBusca.gabarito || '—'}</span>
-            </p>
-            <p className="mt-1 text-xs text-stone-500">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-base font-bold text-slate-900">{resultadoBusca.chave}</span>
+              <span className="rounded-full bg-emerald-700 px-2.5 py-0.5 text-xs font-bold text-white">gabarito: {resultadoBusca.gabarito || '—'}</span>
+              {resultadoBusca.anulada && <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700">anulada</span>}
               {[resultadoBusca.instituto, resultadoBusca.provaCodigo || resultadoBusca.ano, resultadoBusca.disciplina,
-                resultadoBusca.assunto, resultadoBusca.subassunto, resultadoBusca.dificuldade].filter(Boolean).join(' · ')}
-            </p>
-            {resultadoBusca.bnccCodigos && (
-              <p className="mt-1 text-xs text-stone-500">BNCC: {Array.isArray(resultadoBusca.bnccCodigos) ? resultadoBusca.bnccCodigos.join(', ') : resultadoBusca.bnccCodigos}
-                {resultadoBusca.bnccConfianca ? ` · confiança ${CONFIANCA_ROTULO[resultadoBusca.bnccConfianca] || resultadoBusca.bnccConfianca}` : ''}
-                {resultadoBusca.bnccOQueProvaCobra ? ` · ${resultadoBusca.bnccOQueProvaCobra}` : ''}</p>
-            )}
-            <p className="mt-1 text-xs text-stone-500">Desempenho real: {textoDesempenho(resultadoBusca.desempenho)} · tempo e branco: ainda sem dados (não registrados hoje)</p>
-            {resultadoBusca.simulados?.length > 0 && (
-              <p className="mt-1 text-xs text-stone-500">Simulados: {resultadoBusca.simulados.map((s) => `${s.codigo || s.titulo || 'simulado'} (${s.status || 'sem status'})`).join(' · ')}</p>
-            )}
-            {resultadoBusca.textoApoio && <p className="mt-3 whitespace-pre-wrap text-sm text-stone-700">{resultadoBusca.textoApoio}</p>}
+                resultadoBusca.assunto, resultadoBusca.dificuldade].filter(Boolean).map((m) => (
+                <span key={m} className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs text-stone-600">{m}</span>
+              ))}
+            </div>
+
+            <div className="mt-3 rounded-xl border-l-4 border-emerald-700 bg-emerald-50/60 p-3">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-800">Comando</p>
+              <TextoFormatado texto={resultadoBusca.enunciado} className="mt-1 text-[15px] leading-relaxed text-slate-900" />
+            </div>
+
             {resultadoBusca.imagens?.map((u) => (
               <img key={u} src={u} alt="Imagem da questão" className="mt-3 h-auto max-h-96 w-auto max-w-full rounded-lg border border-stone-200" />
             ))}
             {resultadoBusca.descricaoVisual && (
-              <details className="mt-2 text-xs text-stone-500"><summary className="cursor-pointer">Ver descrição da imagem</summary>
-                <p className="mt-1 whitespace-pre-wrap">{resultadoBusca.descricaoVisual}</p></details>
+              <details className="mt-2 text-xs text-stone-500"><summary className="cursor-pointer py-1">Ver descrição da imagem</summary>
+                <TextoFormatado texto={resultadoBusca.descricaoVisual} className="mt-1" /></details>
             )}
-            <p className="mt-3 whitespace-pre-wrap text-sm text-slate-900">{resultadoBusca.enunciado}</p>
-            <ol className="mt-2 space-y-1 text-sm">
+
+            <ol className="mt-3 space-y-1.5">
               {resultadoBusca.opcoes.map((opcao, i) => {
                 const letra = 'ABCDE'[i] || String(i + 1);
                 const certa = letra === resultadoBusca.gabarito;
                 return (
-                  <li key={i} className={`rounded-lg px-3 py-2 ${certa ? 'bg-emerald-50 font-semibold text-emerald-900' : 'bg-stone-50 text-stone-700'}`}>
-                    {letra}) {opcao}{certa ? ' ✓ gabarito' : ''}
+                  <li key={i} className={`flex gap-2.5 rounded-xl border px-3 py-2.5 text-sm leading-relaxed ${certa ? 'border-emerald-600 bg-emerald-50 font-semibold text-emerald-950' : 'border-stone-100 bg-stone-50 text-stone-700'}`}>
+                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${certa ? 'bg-emerald-700 text-white' : 'bg-white text-stone-500'}`}>{letra}</span>
+                    <span className="min-w-0">
+                      <TextoFormatado texto={opcao} />
+                      {certa && <span className="mt-0.5 block text-xs font-bold text-emerald-700">✓ gabarito</span>}
+                    </span>
                   </li>
                 );
               })}
             </ol>
-            {resultadoBusca.fonteOficial && <p className="mt-2 text-xs text-stone-400">Fonte: {resultadoBusca.fonteOficial}</p>}
+
+            {resultadoBusca.textoApoio && (
+              <div className="mt-3 rounded-xl border border-stone-200 bg-white p-3">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-stone-500">Texto de apoio</p>
+                {apoioAberto || resultadoBusca.textoApoio.length <= 600 ? (
+                  <TextoFormatado texto={resultadoBusca.textoApoio} className="mt-1.5 text-sm leading-relaxed text-stone-700" />
+                ) : (
+                  <p className="mt-1.5 text-sm leading-relaxed text-stone-600">
+                    {semMarkdown(resultadoBusca.textoApoio).slice(0, 280)}…
+                  </p>
+                )}
+                {resultadoBusca.textoApoio.length > 600 && (
+                  <button onClick={() => setApoioAberto(!apoioAberto)} aria-expanded={apoioAberto}
+                    className="mt-2 min-h-10 rounded-lg bg-stone-100 px-3 py-2 text-sm font-semibold text-slate-800">
+                    {apoioAberto ? 'Recolher texto de apoio' : `Ler texto completo (${resultadoBusca.textoApoio.length.toLocaleString('pt-BR')} caracteres)`}
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div className="mt-3 space-y-1 text-xs leading-relaxed text-stone-500">
+              {resultadoBusca.subassunto && resultadoBusca.subassunto !== resultadoBusca.assunto && (
+                <p>Subassunto: {resultadoBusca.subassunto}</p>
+              )}
+              {resultadoBusca.bnccCodigos && (
+                <p>BNCC: {Array.isArray(resultadoBusca.bnccCodigos) ? resultadoBusca.bnccCodigos.join(', ') : resultadoBusca.bnccCodigos}
+                  {resultadoBusca.bnccConfianca ? ` · confiança ${CONFIANCA_ROTULO[resultadoBusca.bnccConfianca] || resultadoBusca.bnccConfianca}` : ''}
+                  {resultadoBusca.bnccOQueProvaCobra ? ` · ${resultadoBusca.bnccOQueProvaCobra}` : ''}</p>
+              )}
+              <p>Desempenho real: {textoDesempenho(resultadoBusca.desempenho)} · tempo e branco: ainda sem dados</p>
+              {resultadoBusca.simulados?.length > 0 && (
+                <p>Simulados: {resultadoBusca.simulados.map((sim) => `${sim.codigo || sim.titulo || 'simulado'} (${sim.status || 'sem status'})`).join(' · ')}</p>
+              )}
+              {resultadoBusca.fonteOficial && <p className="text-stone-400">Fonte: {resultadoBusca.fonteOficial}</p>}
+            </div>
           </div>
         )}
       </section>
@@ -179,7 +259,7 @@ export default function CentralCeo() {
               <p className="text-xs text-stone-500">Mostrando {pendencia.itens.length} de {pendencia.total.toLocaleString('pt-BR')}.</p>
             )}
             {pendencia.itens.map((q, i) => (
-              <p key={i} className="mt-2 text-xs text-stone-600"><strong>{q.nome}</strong> — {q.enunciado}</p>
+              <p key={i} className="mt-2 text-xs text-stone-600"><strong>{q.nome}</strong> — {semMarkdown(q.enunciado)}</p>
             ))}
           </div>
         )}
@@ -259,7 +339,7 @@ export default function CentralCeo() {
               <div key={nivel} className="mt-3">
                 <p className="text-xs font-semibold text-emerald-800">{NIVEL_ROTULO[nivel]} · {no.niveis[nivel]}</p>
                 {(no.modelos[nivel] || []).map((m) => (
-                  <p key={m.chave} className="mt-1 text-xs text-stone-600"><strong>{m.chave}</strong> — {m.enunciado}…
+                  <p key={m.chave} className="mt-1 text-xs text-stone-600"><strong>{m.chave}</strong> — {semMarkdown(m.enunciado)}…
                     <span className="block text-stone-400">{textoDesempenho(m.desempenho)}{m.confianca && m.confianca !== 'sem_confianca' ? ` · BNCC confiança ${CONFIANCA_ROTULO[m.confianca]}` : ''}</span>
                   </p>
                 ))}
