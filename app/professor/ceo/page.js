@@ -32,6 +32,23 @@ export default function CentralCeo() {
   const [caminho, setCaminho] = useState([]);
   const [busca, setBusca] = useState('');
   const [aberta, setAberta] = useState('');
+  const [chaveBusca, setChaveBusca] = useState('');
+  const [resultadoBusca, setResultadoBusca] = useState(null);
+  const [erroBusca, setErroBusca] = useState('');
+  const [buscando, setBuscando] = useState(false);
+
+  const buscarChave = async () => {
+    const chave = chaveBusca.trim();
+    if (!chave || buscando) return;
+    setBuscando(true); setErroBusca(''); setResultadoBusca(null);
+    try {
+      const r = await apiFetch(`/api/central-ceo/busca-chave?chave=${encodeURIComponent(chave)}`);
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Não consegui buscar essa chave.');
+      setResultadoBusca(d.questao);
+    } catch (e) { setErroBusca(e.message); }
+    finally { setBuscando(false); }
+  };
 
   const ir = (novoCaminho) => {
     setCaminho(novoCaminho);
@@ -74,6 +91,62 @@ export default function CentralCeo() {
         {dados.totais.simulados ?? '—'} simulados
         {!dados.ceoEmailConfigurado && ' · trava por login CEO ainda não configurada no servidor (só equipe)'}
       </p>
+
+      <section className="mt-4 rounded-2xl border border-stone-200 bg-white p-4" aria-label="Buscar questão por chave">
+        <h2 className="text-sm font-semibold text-slate-900">Buscar questão por chave</h2>
+        <p className="mt-1 text-xs text-stone-500">Cole a chave do roteiro/book (ex.: IFRN-2024-Q22, IFPE-2025.1-Q15) para conferir enunciado, alternativas e gabarito antes de gravar.</p>
+        <div className="mt-2 flex gap-2">
+          <input value={chaveBusca} onChange={(e) => setChaveBusca(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') buscarChave(); }}
+            placeholder="IFRN-2024-Q22" aria-label="Chave da questão"
+            className="min-w-0 flex-1 rounded-lg border border-stone-200 px-3 py-2 text-sm uppercase" />
+          <button onClick={buscarChave} disabled={buscando || !chaveBusca.trim()}
+            className="shrink-0 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            {buscando ? 'Buscando…' : 'Buscar'}
+          </button>
+        </div>
+        {erroBusca && <p className="mt-2 text-sm text-rose-700">{erroBusca}</p>}
+        {resultadoBusca && (
+          <div className="mt-3 border-t border-stone-100 pt-3">
+            <p className="text-sm font-semibold text-slate-900">{resultadoBusca.chave}
+              {resultadoBusca.anulada && <span className="ml-2 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">anulada</span>}
+              <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">gabarito: {resultadoBusca.gabarito || '—'}</span>
+            </p>
+            <p className="mt-1 text-xs text-stone-500">
+              {[resultadoBusca.instituto, resultadoBusca.provaCodigo || resultadoBusca.ano, resultadoBusca.disciplina,
+                resultadoBusca.assunto, resultadoBusca.subassunto, resultadoBusca.dificuldade].filter(Boolean).join(' · ')}
+            </p>
+            {resultadoBusca.bnccCodigos && (
+              <p className="mt-1 text-xs text-stone-500">BNCC: {Array.isArray(resultadoBusca.bnccCodigos) ? resultadoBusca.bnccCodigos.join(', ') : resultadoBusca.bnccCodigos}
+                {resultadoBusca.bnccOQueProvaCobra ? ` · ${resultadoBusca.bnccOQueProvaCobra}` : ''}</p>
+            )}
+            {resultadoBusca.simulados?.length > 0 && (
+              <p className="mt-1 text-xs text-stone-500">Simulados: {resultadoBusca.simulados.map((s) => `${s.codigo || s.titulo || 'simulado'} (${s.status || 'sem status'})`).join(' · ')}</p>
+            )}
+            {resultadoBusca.textoApoio && <p className="mt-3 whitespace-pre-wrap text-sm text-stone-700">{resultadoBusca.textoApoio}</p>}
+            {resultadoBusca.imagens?.map((u) => (
+              <img key={u} src={u} alt="Imagem da questão" className="mt-3 max-h-96 w-auto rounded-lg border border-stone-200" />
+            ))}
+            {resultadoBusca.descricaoVisual && (
+              <details className="mt-2 text-xs text-stone-500"><summary className="cursor-pointer">Ver descrição da imagem</summary>
+                <p className="mt-1 whitespace-pre-wrap">{resultadoBusca.descricaoVisual}</p></details>
+            )}
+            <p className="mt-3 whitespace-pre-wrap text-sm text-slate-900">{resultadoBusca.enunciado}</p>
+            <ol className="mt-2 space-y-1 text-sm">
+              {resultadoBusca.opcoes.map((opcao, i) => {
+                const letra = 'ABCDE'[i] || String(i + 1);
+                const certa = letra === resultadoBusca.gabarito;
+                return (
+                  <li key={i} className={`rounded-lg px-3 py-2 ${certa ? 'bg-emerald-50 font-semibold text-emerald-900' : 'bg-stone-50 text-stone-700'}`}>
+                    {letra}) {opcao}{certa ? ' ✓ gabarito' : ''}
+                  </li>
+                );
+              })}
+            </ol>
+            {resultadoBusca.fonteOficial && <p className="mt-2 text-xs text-stone-400">Fonte: {resultadoBusca.fonteOficial}</p>}
+          </div>
+        )}
+      </section>
 
       <section className="mt-4" aria-label="Pendências do banco">
         <h2 className="text-sm font-semibold text-slate-900">Pendências do banco</h2>
