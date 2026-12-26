@@ -5,6 +5,15 @@ import { apiFetch } from '../../../lib/apiFetch';
 
 const CORES = ['#047857', '#0f766e', '#65a30d', '#ca8a04', '#b45309', '#be123c', '#7c3aed', '#2563eb', '#0891b2', '#4d7c0f', '#a16207', '#9f1239'];
 const NIVEL_ROTULO = { facil: 'Fácil', medio: 'Médio', avancado: 'Avançado', sem_classificacao: 'Sem classificação' };
+const CONFIANCA_ROTULO = { alta: 'alta', media: 'média', baixa: 'baixa (revisão humana)', sem_confianca: 'sem confiança registrada' };
+
+// Linha de desempenho real: acerto observado ou "ainda sem dados".
+// Tempo por questão e resposta em branco não são registrados hoje.
+function textoDesempenho(d) {
+  if (!d || !d.respostas) return 'ainda sem dados de resposta';
+  const base = `${d.pctAcerto}% de acerto em ${d.respostas} resposta${d.respostas > 1 ? 's' : ''}`;
+  return d.observada ? `${base} · ${d.observada}` : `${base} · poucos dados para ler a dificuldade`;
+}
 
 function fatias(filhos) {
   const total = filhos.reduce((s, f) => s + f.total, 0) || 1;
@@ -89,6 +98,8 @@ export default function CentralCeo() {
         Banco real, atualizado a cada abertura · {dados.totais.questoes.toLocaleString('pt-BR')} questões ·{' '}
         {dados.totais.comChave.toLocaleString('pt-BR')} com chave · {dados.totais.anuladas} anuladas ·{' '}
         {dados.totais.simulados ?? '—'} simulados
+        {dados.totais.respostas != null && ` · ${dados.totais.respostas.toLocaleString('pt-BR')} respostas registradas`}
+        {!dados.confiancaNoBanco && ' · confiança BNCC ainda não aplicada no banco (aguardando amostra do patch)'}
         {!dados.ceoEmailConfigurado && ' · trava por login CEO ainda não configurada no servidor (só equipe)'}
       </p>
 
@@ -118,8 +129,10 @@ export default function CentralCeo() {
             </p>
             {resultadoBusca.bnccCodigos && (
               <p className="mt-1 text-xs text-stone-500">BNCC: {Array.isArray(resultadoBusca.bnccCodigos) ? resultadoBusca.bnccCodigos.join(', ') : resultadoBusca.bnccCodigos}
+                {resultadoBusca.bnccConfianca ? ` · confiança ${CONFIANCA_ROTULO[resultadoBusca.bnccConfianca] || resultadoBusca.bnccConfianca}` : ''}
                 {resultadoBusca.bnccOQueProvaCobra ? ` · ${resultadoBusca.bnccOQueProvaCobra}` : ''}</p>
             )}
+            <p className="mt-1 text-xs text-stone-500">Desempenho real: {textoDesempenho(resultadoBusca.desempenho)} · tempo e branco: ainda sem dados (não registrados hoje)</p>
             {resultadoBusca.simulados?.length > 0 && (
               <p className="mt-1 text-xs text-stone-500">Simulados: {resultadoBusca.simulados.map((s) => `${s.codigo || s.titulo || 'simulado'} (${s.status || 'sem status'})`).join(' · ')}</p>
             )}
@@ -150,7 +163,7 @@ export default function CentralCeo() {
 
       <section className="mt-4" aria-label="Pendências do banco">
         <h2 className="text-sm font-semibold text-slate-900">Pendências do banco</h2>
-        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {dados.pendencias.map((p) => (
             <button key={p.chave} disabled={!p.total} aria-expanded={aberta === p.chave}
               onClick={() => setAberta(aberta === p.chave ? '' : p.chave)}
@@ -184,8 +197,8 @@ export default function CentralCeo() {
         <section className="rounded-2xl border border-stone-200 bg-white p-4">
           <h2 className="text-sm font-semibold text-slate-900">{no.nome} · {no.total.toLocaleString('pt-BR')} questões</h2>
           {pizza.length ? (
-            <div className="mt-2 flex flex-wrap items-center gap-4">
-              <svg viewBox="0 0 200 200" className="h-52 w-52 shrink-0" role="img" aria-label="Gráfico em pizza">
+            <div className="mt-2 flex flex-col items-center gap-4 sm:flex-row sm:flex-wrap">
+              <svg viewBox="0 0 200 200" className="h-auto w-full max-w-60 shrink-0 sm:w-52" role="img" aria-label="Gráfico em pizza">
                 {pizza.map((f) => (
                   <path key={f.nome} d={f.d} fill={f.cor} stroke="#fff" strokeWidth="1.5"
                     className="cursor-pointer hover:opacity-80" onClick={() => !f.agrupado && ir([...caminho, f.nome])}>
@@ -193,7 +206,7 @@ export default function CentralCeo() {
                   </path>
                 ))}
               </svg>
-              <ul className="max-h-72 min-w-44 flex-1 space-y-1 overflow-y-auto text-xs">
+              <ul className="max-h-72 w-full min-w-44 flex-1 space-y-1 overflow-y-auto text-xs">
                 {lista.map((f) => (
                   <li key={f.nome}>
                     <button onClick={() => ir([...caminho, f.nome])}
@@ -220,6 +233,20 @@ export default function CentralCeo() {
             {no.bncc.length ? no.bncc.map((b) => (
               <p key={b.valor} className="mt-1 text-xs"><strong>{b.valor}</strong> · {b.total} questões</p>
             )) : <p className="mt-1 text-xs text-stone-500">Ainda sem BNCC classificada neste recorte.</p>}
+            {no.bnccExcluidasBaixa > 0 && (
+              <p className="mt-1 text-xs text-amber-700">{no.bnccExcluidasBaixa} questão(ões) em confiança baixa fora deste ranking — fila de revisão humana, não sustentam relatório por habilidade.</p>
+            )}
+            <h3 className="mt-4 text-sm font-semibold text-slate-900">Confiança da classificação BNCC</h3>
+            <p className="mt-1 text-xs text-stone-600">
+              {['alta', 'media', 'baixa', 'sem_confianca'].map((c) => `${CONFIANCA_ROTULO[c]}: ${(no.confianca?.[c] ?? 0).toLocaleString('pt-BR')}`).join(' · ')}
+            </p>
+            <h3 className="mt-4 text-sm font-semibold text-slate-900">Desempenho real neste recorte</h3>
+            <p className="mt-1 text-xs text-stone-600">
+              {no.desempenho?.respostas
+                ? `${textoDesempenho(no.desempenho)} · ${no.desempenho.questoesComDados} questão(ões) com resposta`
+                : 'Ainda sem dados de resposta neste recorte.'}
+              {' '}Tempo por questão e branco: ainda sem dados (não registrados hoje).
+            </p>
             <h3 className="mt-4 text-sm font-semibold text-slate-900">Raciocínio que se repete</h3>
             {no.raciocinioRepetido.length ? no.raciocinioRepetido.map((r) => (
               <p key={r.valor} className="mt-1 text-xs">{r.valor} <span className="text-stone-400">({r.total})</span></p>
@@ -232,7 +259,9 @@ export default function CentralCeo() {
               <div key={nivel} className="mt-3">
                 <p className="text-xs font-semibold text-emerald-800">{NIVEL_ROTULO[nivel]} · {no.niveis[nivel]}</p>
                 {(no.modelos[nivel] || []).map((m) => (
-                  <p key={m.chave} className="mt-1 text-xs text-stone-600"><strong>{m.chave}</strong> — {m.enunciado}…</p>
+                  <p key={m.chave} className="mt-1 text-xs text-stone-600"><strong>{m.chave}</strong> — {m.enunciado}…
+                    <span className="block text-stone-400">{textoDesempenho(m.desempenho)}{m.confianca && m.confianca !== 'sem_confianca' ? ` · BNCC confiança ${CONFIANCA_ROTULO[m.confianca]}` : ''}</span>
+                  </p>
                 ))}
                 {!no.modelos[nivel]?.length && <p className="mt-1 text-xs text-stone-400">Nenhuma classificada neste nível ainda.</p>}
               </div>

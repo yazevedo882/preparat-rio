@@ -1,5 +1,6 @@
 import { autenticar, supabaseAdmin } from '../../../../lib/servidor';
 import { candidatosChave, chaveValida } from '../../../../lib/buscaChave';
+import { agregarDesempenho } from '../../../../lib/centralCeo';
 
 export const dynamic = 'force-dynamic';
 
@@ -64,6 +65,24 @@ export async function GET(request) {
     }
   } catch { /* status é complementar */ }
 
+  // Desempenho real agregado desta questão (treino + simulado/reteste),
+  // sem user_id: acerto observado ou "ainda sem dados" na tela. Tempo por
+  // questão e branco não são registrados hoje. Opcional: falha aqui não
+  // esconde a questão.
+  let desempenho = null;
+  try {
+    const [treino, tentativas] = await Promise.all([
+      supabaseAdmin.from('respostas_aluno').select('questao_id, acertou').eq('questao_id', q.id),
+      supabaseAdmin.from('tentativa_respostas').select('questao_id, acertou').eq('questao_id', q.id),
+    ]);
+    if (!treino.error || !tentativas.error) {
+      const agregado = agregarDesempenho([...(treino.data || []), ...(tentativas.data || [])]).get(q.id);
+      desempenho = agregado
+        ? { respostas: agregado.respostas, pctAcerto: agregado.pctAcerto, observada: agregado.observada }
+        : { respostas: 0, pctAcerto: null, observada: null };
+    }
+  } catch { /* desempenho é complementar */ }
+
   const imagens = [
     ...(Array.isArray(q.imagens_urls) ? q.imagens_urls : []),
     ...(q.imagem_url ? [q.imagem_url] : []),
@@ -81,6 +100,8 @@ export async function GET(request) {
       subassunto: q.assunto_original || null,
       dificuldade: q.dificuldade ?? null,
       bnccCodigos: q.bncc_codigos ?? null,
+      bnccConfianca: q.bncc_confianca ?? null,
+      desempenho,
       bnccOQueProvaCobra: q.bncc_o_que_prova_cobra ?? null,
       anulada: Boolean(q.anulada),
       gabarito: q.correta ?? null,
