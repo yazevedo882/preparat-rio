@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import { agregarCentralCeo, nivelDe } from '../lib/centralCeo.js';
+import { agregarCentralCeo, listarPendencias, nivelDe } from '../lib/centralCeo.js';
 
 assert.equal(nivelDe('Fácil'), 'facil');
 assert.equal(nivelDe('Difícil'), 'avancado');
@@ -22,4 +22,13 @@ assert.equal(porcentagem.raciocinioRepetido[0].total, 2);
 assert.equal(porcentagem.modelos.facil[0].chave, 'IFRN-2026-Q01');
 assert.equal(porcentagem.modelos.avancado[0].chave, 'IFRN-2025-Q02');
 assert.ok(!JSON.stringify(arvore).includes('"correta"'), 'gabarito nunca vaza');
+const pendencias = Object.fromEntries(listarPendencias([
+  { chave_estavel: 'A', dificuldade: 'Fácil', bncc_codigos: [], enunciado: 'x', correta: 'A' },
+  { instituto: 'IFPE', ano: 2027, anulada: true },
+]).map((p) => [p.chave, p]));
+assert.equal(pendencias.semNivel.total, 1);
+assert.equal(pendencias.semBncc.total, 2);
+assert.equal(pendencias.semChave.total, 1);
+assert.equal(pendencias.anuladas.itens[0].nome, 'IFPE · 2027');
+assert.ok(!JSON.stringify(pendencias).includes('"correta"'), 'gabarito nunca vaza');
 console.log('test_central_ceo ok');
