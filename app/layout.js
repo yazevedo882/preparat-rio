@@ -1,6 +1,11 @@
 import './globals.css';
 import { AuthProvider } from './AuthProvider';
 
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+};
+
 export const metadata = {
   title: 'Questões IF',
   description: 'Banco de questões de Institutos Federais',

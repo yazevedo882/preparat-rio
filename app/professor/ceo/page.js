@@ -92,8 +92,8 @@ export default function CentralCeo() {
   const niveis = ['facil', 'medio', 'avancado', 'sem_classificacao'];
 
   return (
-    <main className="mx-auto max-w-6xl p-4 sm:p-6">
-      <h1 className="font-serif text-3xl font-semibold text-slate-900">Central CEO</h1>
+    <main className="mx-auto w-full max-w-6xl overflow-x-hidden p-3 sm:p-6">
+      <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-slate-900">Central CEO</h1>
       <p className="mt-1 text-xs text-stone-500">
         Banco real, atualizado a cada abertura · {dados.totais.questoes.toLocaleString('pt-BR')} questões ·{' '}
         {dados.totais.comChave.toLocaleString('pt-BR')} com chave · {dados.totais.anuladas} anuladas ·{' '}
@@ -106,13 +106,13 @@ export default function CentralCeo() {
       <section className="mt-4 rounded-2xl border border-stone-200 bg-white p-4" aria-label="Buscar questão por chave">
         <h2 className="text-sm font-semibold text-slate-900">Buscar questão por chave</h2>
         <p className="mt-1 text-xs text-stone-500">Cole a chave do roteiro/book (ex.: IFRN-2024-Q22, IFPE-2025.1-Q15) para conferir enunciado, alternativas e gabarito antes de gravar.</p>
-        <div className="mt-2 flex gap-2">
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
           <input value={chaveBusca} onChange={(e) => setChaveBusca(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') buscarChave(); }}
             placeholder="IFRN-2024-Q22" aria-label="Chave da questão"
             className="min-w-0 flex-1 rounded-lg border border-stone-200 px-3 py-2 text-sm uppercase" />
           <button onClick={buscarChave} disabled={buscando || !chaveBusca.trim()}
-            className="shrink-0 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            className="shrink-0 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
             {buscando ? 'Buscando…' : 'Buscar'}
           </button>
         </div>
@@ -138,7 +138,7 @@ export default function CentralCeo() {
             )}
             {resultadoBusca.textoApoio && <p className="mt-3 whitespace-pre-wrap text-sm text-stone-700">{resultadoBusca.textoApoio}</p>}
             {resultadoBusca.imagens?.map((u) => (
-              <img key={u} src={u} alt="Imagem da questão" className="mt-3 max-h-96 w-auto rounded-lg border border-stone-200" />
+              <img key={u} src={u} alt="Imagem da questão" className="mt-3 h-auto max-h-96 w-auto max-w-full rounded-lg border border-stone-200" />
             ))}
             {resultadoBusca.descricaoVisual && (
               <details className="mt-2 text-xs text-stone-500"><summary className="cursor-pointer">Ver descrição da imagem</summary>
@@ -168,8 +168,8 @@ export default function CentralCeo() {
             <button key={p.chave} disabled={!p.total} aria-expanded={aberta === p.chave}
               onClick={() => setAberta(aberta === p.chave ? '' : p.chave)}
               className={`rounded-xl border p-3 text-left disabled:opacity-50 ${aberta === p.chave ? 'border-emerald-700 bg-emerald-50' : 'border-stone-200 bg-white'}`}>
-              <strong className="block text-xl text-slate-900">{p.total.toLocaleString('pt-BR')}</strong>
-              <span className="text-xs text-stone-500">{p.rotulo}</span>
+              <strong className="block text-lg sm:text-xl text-slate-900">{p.total.toLocaleString('pt-BR')}</strong>
+              <span className="block break-words text-xs leading-snug text-stone-500">{p.rotulo}</span>
             </button>
           ))}
         </div>
@@ -189,16 +189,16 @@ export default function CentralCeo() {
         <button onClick={() => ir([])} className="rounded-full bg-emerald-700 px-3 py-1.5 font-semibold text-white">Todos os IFs</button>
         {caminho.map((nome, i) => (
           <button key={i} onClick={() => ir(caminho.slice(0, i + 1))}
-            className="rounded-full bg-emerald-50 px-3 py-1.5 font-semibold text-emerald-800">{nome}</button>
+            className="max-w-full break-words rounded-full bg-emerald-50 px-3 py-1.5 text-left font-semibold text-emerald-800">{nome}</button>
         ))}
       </nav>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <section className="rounded-2xl border border-stone-200 bg-white p-4">
+      <div className="mt-4 grid min-w-0 gap-4 lg:grid-cols-2">
+        <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-3 sm:p-4">
           <h2 className="text-sm font-semibold text-slate-900">{no.nome} · {no.total.toLocaleString('pt-BR')} questões</h2>
           {pizza.length ? (
-            <div className="mt-2 flex flex-col items-center gap-4 sm:flex-row sm:flex-wrap">
-              <svg viewBox="0 0 200 200" className="h-auto w-full max-w-60 shrink-0 sm:w-52" role="img" aria-label="Gráfico em pizza">
+            <div className="mt-2 flex min-w-0 flex-col items-center gap-4">
+              <svg viewBox="0 0 200 200" className="h-auto w-full max-w-64 shrink-0" role="img" aria-label="Gráfico em pizza">
                 {pizza.map((f) => (
                   <path key={f.nome} d={f.d} fill={f.cor} stroke="#fff" strokeWidth="1.5"
                     className="cursor-pointer hover:opacity-80" onClick={() => !f.agrupado && ir([...caminho, f.nome])}>
@@ -206,14 +206,14 @@ export default function CentralCeo() {
                   </path>
                 ))}
               </svg>
-              <ul className="max-h-72 w-full min-w-44 flex-1 space-y-1 overflow-y-auto text-xs">
+              <ul className="max-h-80 w-full min-w-0 flex-1 space-y-1 overflow-y-auto text-sm lg:text-xs">
                 {lista.map((f) => (
                   <li key={f.nome}>
                     <button onClick={() => ir([...caminho, f.nome])}
-                      className="flex w-full items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-stone-50">
+                      className="flex min-h-9 w-full items-center gap-2 rounded px-1 py-1 text-left hover:bg-stone-50">
                       <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: cores.get(f.nome) || cores.get('Outros') }} />
-                      <span className="flex-1">{f.nome}</span><strong>{f.total}</strong>
-                      <span className="text-stone-400">{Math.round((f.total / total) * 1000) / 10}%</span>
+                      <span className="min-w-0 flex-1 break-words">{f.nome}</span><strong className="shrink-0">{f.total}</strong>
+                      <span className="shrink-0 text-stone-400">{Math.round((f.total / total) * 1000) / 10}%</span>
                     </button>
                   </li>
                 ))}
@@ -227,11 +227,11 @@ export default function CentralCeo() {
           )}
         </section>
 
-        <section className="space-y-4">
-          <div className="rounded-2xl border border-stone-200 bg-white p-4">
+        <section className="min-w-0 space-y-4">
+          <div className="min-w-0 break-words rounded-2xl border border-stone-200 bg-white p-3 sm:p-4">
             <h3 className="text-sm font-semibold text-slate-900">Habilidade BNCC mais recorrente</h3>
             {no.bncc.length ? no.bncc.map((b) => (
-              <p key={b.valor} className="mt-1 text-xs"><strong>{b.valor}</strong> · {b.total} questões</p>
+              <p key={b.valor} className="mt-1 break-all text-xs"><strong>{b.valor}</strong> · {b.total} questões</p>
             )) : <p className="mt-1 text-xs text-stone-500">Ainda sem BNCC classificada neste recorte.</p>}
             {no.bnccExcluidasBaixa > 0 && (
               <p className="mt-1 text-xs text-amber-700">{no.bnccExcluidasBaixa} questão(ões) em confiança baixa fora deste ranking — fila de revisão humana, não sustentam relatório por habilidade.</p>
@@ -253,7 +253,7 @@ export default function CentralCeo() {
             )) : <p className="mt-1 text-xs text-stone-500">Ainda sem descrição neste recorte.</p>}
           </div>
 
-          <div className="rounded-2xl border border-stone-200 bg-white p-4">
+          <div className="min-w-0 break-words rounded-2xl border border-stone-200 bg-white p-3 sm:p-4">
             <h3 className="text-sm font-semibold text-slate-900">Questões modelo por nível</h3>
             {niveis.map((nivel) => (
               <div key={nivel} className="mt-3">
