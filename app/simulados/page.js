@@ -8,7 +8,7 @@ import { supabase } from '../../lib/supabaseClient';
 import { ehEquipe, temRecursoAluno } from '../../lib/acesso';
 import TextoFormatado from '../../components/TextoFormatado';
 import RedacaoEntrega from '../../components/RedacaoEntrega';
-import { temaRedacaoIFRN } from '../../lib/redacaoTemas';
+import { apiFetch } from '../../lib/apiFetch';
 
 const LETRAS = ['A', 'B', 'C', 'D', 'E'];
 
@@ -28,6 +28,7 @@ export default function Simulados() {
   const [enviando, setEnviando] = useState(false);
   const [redacaoEntregue, setRedacaoEntregue] = useState(false);
   const [mostrarRedacao, setMostrarRedacao] = useState(false);
+  const [temaRedacao, setTemaRedacao] = useState(null);
   const [restante, setRestante] = useState(null);
 
   const equipe = ehEquipe(acesso, profile);
@@ -63,6 +64,8 @@ export default function Simulados() {
   }, [restante, resultado]);
 
   async function iniciar(item) {
+    if ((item.instituto || '').toUpperCase() === 'IFRN'
+      && !window.confirm('Ao iniciar, o cronômetro começa e o tema da redação é revelado dentro do simulado, como na prova. Iniciar agora?')) return;
     setErro('');
     setEnviando(true);
     try {
@@ -88,6 +91,15 @@ export default function Simulados() {
       setIndice(0);
       setRedacaoEntregue(false);
       setMostrarRedacao(false);
+      setTemaRedacao(null);
+      if ((item.instituto || '').toUpperCase() === 'IFRN') {
+        // Tema surpresa: servidor só entrega com a tentativa aberta.
+        apiFetch('/api/tema-redacao', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tentativa_id: tentativa.tentativa_id }),
+        }).then((r) => r.json()).then((d) => { if (d.tema) setTemaRedacao(d.tema); })
+          .catch(() => {});
+      }
       setRestante((item.tempo_minutos || 240) * 60);
     } catch (e) {
       setErro(e.message || 'Não foi possível iniciar o simulado.');
@@ -253,14 +265,14 @@ export default function Simulados() {
           </section>
         )}
 
-        {simulado && !resultado && (simulado.instituto || '').toUpperCase() === 'IFRN' && temaRedacaoIFRN(simulado.ano || simulado.prova_codigo) && (
+        {simulado && !resultado && (simulado.instituto || '').toUpperCase() === 'IFRN' && temaRedacao && (
           <section className="card mt-4 space-y-3">
             <button onClick={() => setMostrarRedacao((v) => !v)} className="border rounded-lg px-4 py-2 text-sm">
-              {mostrarRedacao ? 'Ocultar redação' : redacaoEntregue ? 'Redação entregue ✓' : 'Redação do ano (obrigatória no IFRN)'}
+              {mostrarRedacao ? 'Ocultar redação' : redacaoEntregue ? 'Redação entregue ✓' : 'Redação do simulado — tema revelado, cronômetro rodando'}
             </button>
             {mostrarRedacao && !redacaoEntregue && (
               <RedacaoEntrega
-                tema={temaRedacaoIFRN(simulado.ano || simulado.prova_codigo)}
+                tema={temaRedacao}
                 tentativaId={tentativaId}
                 simuladoId={simulado.simulado_id}
                 onEntregue={() => setRedacaoEntregue(true)}
