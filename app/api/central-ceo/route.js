@@ -1,5 +1,5 @@
 import { autenticar, supabaseAdmin } from '../../../lib/servidor';
-import { agregarCentralCeo } from '../../../lib/centralCeo';
+import { agregarCentralCeo, listarPendencias } from '../../../lib/centralCeo';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +25,7 @@ export async function GET(request) {
   const pagina = 1000;
   for (let de = 0; ; de += pagina) {
     const { data, error } = await supabaseAdmin
-      .from('questoes').select(colunas).range(de, de + pagina - 1);
+      .from('questoes').select(colunas).order('id').range(de, de + pagina - 1);
     if (error) return Response.json({ error: 'Falha ao ler o banco de questões.' }, { status: 500 });
     questoes.push(...(data || []));
     if (!data || data.length < pagina) break;
@@ -44,5 +44,6 @@ export async function GET(request) {
       simulados: simulados ?? null,
     },
     arvore: agregarCentralCeo(questoes),
+    pendencias: listarPendencias(questoes),
   });
 }
