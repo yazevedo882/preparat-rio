@@ -5,7 +5,8 @@ import { supabase } from '../lib/supabaseClient';
 import TextoFormatado from './TextoFormatado';
 import ModeloRedacaoIFRN from './ModeloRedacaoIFRN';
 import { apiFetch } from '../lib/apiFetch';
-import { checagensDeterministicas } from '../lib/corretorRedacao';
+import { checagensDeterministicas, combinarRascunho } from '../lib/corretorRedacao';
+import { chaveRascunho, lerRascunho, rascunhoMaisRecente, serializarRascunho, temConteudo } from '../lib/rascunhoRedacao';
 
 // Entrega de redação: digitada (rascunho automático local) ou foto manuscrita
 // (bucket privado redacoes-alunos, pasta do próprio aluno). A entrega entra na
@@ -21,21 +22,97 @@ export default function RedacaoEntrega({ tema, tentativaId = null, simuladoId = 
   const [entregue, setEntregue] = useState(null);
   const [correcao, setCorrecao] = useState(null);
   const [corrigindo, setCorrigindo] = useState(false);
+  const [campos, setCampos] = useState({});
+  const [salvoEm, setSalvoEm] = useState(null);
+  const [salvoNaConta, setSalvoNaConta] = useState(false);
+  const [restaurado, setRestaurado] = useState(false);
   const inputFoto = useRef(null);
-  const chaveRascunho = `redacao-rascunho-${tema?.instituto || 'IFRN'}-${tema?.ano || 'tema'}-${tentativaId || 'treino'}`;
+  const userIdRef = useRef(null);
+  const restaurandoRef = useRef(true);
+  const textoRef = useRef('');
+  textoRef.current = texto;
+  const temaCodigo = String(tema?.prova_codigo || tema?.ano || 'tema');
+  const chaveLocal = chaveRascunho(null, tema, tentativaId);
 
+  // Restaura ao voltar: local primeiro (funciona sem internet), depois a
+  // conta (migration 15); o mais recente vence, sem apagar o que está na tela.
   useEffect(() => {
-    try {
-      const salvo = window.localStorage.getItem(chaveRascunho);
-      if (salvo) setTexto(salvo);
-    } catch {}
-  }, [chaveRascunho]);
+    let vivo = true;
+    (async () => {
+      let local = null;
+      try {
+        local = lerRascunho(window.localStorage.getItem(chaveLocal))
+          || lerRascunho(window.localStorage.getItem(
+            `redacao-rascunho-${tema?.instituto || 'IFRN'}-${tema?.ano || 'tema'}-${tentativaId || 'treino'}`));
+      } catch {}
+      if (vivo && temConteudo(local)) {
+        setTexto(local.texto); setCampos(local.campos); setRestaurado(true);
+        if (local.atualizadoEm) setSalvoEm(local.atualizadoEm);
+      }
+      try {
+        const { data: sessao } = await supabase.auth.getSession();
+        userIdRef.current = sessao?.session?.user?.id || null;
+        if (userIdRef.current) {
+          const { data } = await supabase.from('redacoes_rascunhos').select('*')
+            .eq('user_id', userIdRef.current).eq('instituto', tema?.instituto || 'IFRN')
+            .eq('tema_codigo', temaCodigo).eq('tentativa_codigo', tentativaId || 'treino')
+            .maybeSingle();
+          const servidor = lerRascunho(data);
+          const escolhido = rascunhoMaisRecente(local, servidor);
+          if (vivo && servidor && escolhido === servidor && temConteudo(servidor)
+            && (textoRef.current === '' || textoRef.current === (local?.texto || ''))) {
+            setTexto(servidor.texto); setCampos(servidor.campos);
+            setRestaurado(true); setSalvoEm(servidor.atualizadoEm); setSalvoNaConta(true);
+          }
+        }
+      } catch { /* sem migration 15/internet: fica o rascunho local */ }
+      restaurandoRef.current = false;
+    })();
+    return () => { vivo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chaveLocal]);
 
+  // Autosave: local na hora (debounce curto) e na conta em seguida, se der.
   useEffect(() => {
-    try {
-      if (texto) window.localStorage.setItem(chaveRascunho, texto);
-    } catch {}
-  }, [texto, chaveRascunho]);
+    if (restaurandoRef.current || entregue) return;
+    const atualizadoEm = Date.now();
+    const tLocal = setTimeout(() => {
+      try {
+        window.localStorage.setItem(chaveLocal, serializarRascunho({ texto, campos, atualizadoEm }));
+        setSalvoEm(atualizadoEm);
+      } catch {}
+    }, 600);
+    const tConta = setTimeout(async () => {
+      if (!userIdRef.current || !navigator.onLine) { setSalvoNaConta(false); return; }
+      try {
+        const { error } = await supabase.from('redacoes_rascunhos').upsert({
+          user_id: userIdRef.current, instituto: tema?.instituto || 'IFRN',
+          tema_codigo: temaCodigo, tentativa_codigo: tentativaId || 'treino',
+          texto, campos, atualizado_em: atualizadoEm,
+        }, { onConflict: 'user_id,instituto,tema_codigo,tentativa_codigo' });
+        setSalvoNaConta(!error);
+      } catch { setSalvoNaConta(false); }
+    }, 2500);
+    return () => { clearTimeout(tLocal); clearTimeout(tConta); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [texto, campos, chaveLocal, entregue]);
+
+  // Sair/fechar aba: grava local de forma síncrona, sem depender de internet.
+  useEffect(() => {
+    const gravar = () => {
+      if (entregue) return;
+      try {
+        window.localStorage.setItem(chaveLocal,
+          serializarRascunho({ texto, campos, atualizadoEm: Date.now() }));
+      } catch {}
+    };
+    window.addEventListener('beforeunload', gravar);
+    document.addEventListener('visibilitychange', gravar);
+    return () => {
+      window.removeEventListener('beforeunload', gravar);
+      document.removeEventListener('visibilitychange', gravar);
+    };
+  }, [texto, campos, chaveLocal, entregue]);
 
   if (!tema) return null;
 
@@ -55,6 +132,24 @@ export default function RedacaoEntrega({ tema, tentativaId = null, simuladoId = 
     }
     setFoto(arquivo);
     setPrevia(URL.createObjectURL(arquivo));
+  }
+
+
+  // Bug corrigido: montar o esqueleto substituía o editor inteiro (setTexto
+  // direto) e apagava a redação já escrita — pior com campos vazios.
+  function montarRascunho(esqueleto) {
+    if (!String(esqueleto || '').trim()) return;
+    if (!texto.trim()) { setTexto(combinarRascunho(texto, esqueleto, 'anexar')); return; }
+    const anexar = window.confirm(
+      'Você já tem texto no editor.\n\nOK = anexar o esqueleto ao final, preservando sua redação.\nCancelar = escolher se quer substituir ou manter como está.'
+    );
+    if (anexar) { setTexto(combinarRascunho(texto, esqueleto, 'anexar')); return; }
+    const substituir = window.confirm(
+      'Substituir sua redação atual pelo esqueleto? O texto atual fica salvo como cópia de segurança neste aparelho.'
+    );
+    if (!substituir) return;
+    try { window.localStorage.setItem(`${chaveLocal}-backup`, texto); } catch {}
+    setTexto(combinarRascunho(texto, esqueleto, 'substituir'));
   }
 
   async function entregar() {
@@ -102,7 +197,13 @@ export default function RedacaoEntrega({ tema, tentativaId = null, simuladoId = 
         } catch { setCorrecao({ mensagem: 'Correção automática indisponível agora. Fila de revisão humana mantida.' }); }
         setCorrigindo(false);
       }
-      try { window.localStorage.removeItem(chaveRascunho); } catch {}
+      try { window.localStorage.removeItem(chaveLocal); } catch {}
+      if (userIdRef.current) {
+        supabase.from('redacoes_rascunhos').delete()
+          .eq('user_id', userIdRef.current).eq('instituto', tema.instituto)
+          .eq('tema_codigo', temaCodigo).eq('tentativa_codigo', tentativaId || 'treino')
+          .then(() => {}, () => {});
+      }
       if (onEntregue) onEntregue(data);
     } catch (e) {
       const msg = e.message || '';
@@ -148,7 +249,7 @@ export default function RedacaoEntrega({ tema, tentativaId = null, simuladoId = 
         </p>
       </div>
 
-      <ModeloRedacaoIFRN tema={tema} onMontarTexto={setTexto} />
+      <ModeloRedacaoIFRN tema={tema} onMontarTexto={montarRascunho} campos={campos} onCamposChange={setCampos} />
       <div className="flex gap-2">
         <button onClick={() => setForma('digitada')} className={`px-4 py-2 rounded-lg text-sm border ${forma === 'digitada' ? 'bg-emerald-700 text-white border-emerald-700' : 'border-stone-300'}`}>Digitar no site</button>
         <button onClick={() => setForma('foto')} className={`px-4 py-2 rounded-lg text-sm border ${forma === 'foto' ? 'bg-emerald-700 text-white border-emerald-700' : 'border-stone-300'}`}>Anexar foto</button>
@@ -160,10 +261,10 @@ export default function RedacaoEntrega({ tema, tentativaId = null, simuladoId = 
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             rows={14}
-            placeholder="Escreva sua redação aqui. O rascunho é salvo automaticamente neste aparelho."
+            placeholder="Escreva sua redação aqui. Salvamos automaticamente enquanto você escreve."
             className="w-full border border-stone-300 rounded-xl p-3 text-sm leading-relaxed"
           />
-          <p className="text-xs text-stone-500 mt-1">{linhas} linha(s) digitadas · ~{checagensDeterministicas(texto, tema).linhasEstimadas} linhas manuscritas estimadas · {checagensDeterministicas(texto, tema).palavras} palavras · rascunho salvo automaticamente</p>
+          <p className="text-xs text-stone-500 mt-1">{linhas} linha(s) digitadas · ~{checagensDeterministicas(texto, tema).linhasEstimadas} linhas manuscritas estimadas · {checagensDeterministicas(texto, tema).palavras} palavras · rascunho salvo automaticamente{salvoEm ? ` às ${new Date(salvoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : ''}{salvoNaConta ? ' · na sua conta' : ' · neste aparelho'}{restaurado ? ' · rascunho restaurado' : ''}</p>
         </div>
       ) : (
         <div className="space-y-2">

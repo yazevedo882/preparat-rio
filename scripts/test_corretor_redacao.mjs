@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import { checagensDeterministicas, normalizarCorrecao, pseudonimoDoTema } from '../lib/corretorRedacao.js';
+import { checagensDeterministicas, combinarRascunho, normalizarCorrecao, pseudonimoDoTema } from '../lib/corretorRedacao.js';
 
 const tema = {
   ano: 2025, genero: 'artigo de opinião',
@@ -37,4 +37,21 @@ assert.equal(norm.revisaoHumanaObrigatoria, false);
 const extremo = normalizarCorrecao({ criterios: norm.criterios.map((x) => ({ id: x.id, nota: 20 })), confianca: 0.99 }, c);
 assert.equal(extremo.notaPreliminar, 100);
 assert.equal(extremo.revisaoHumanaObrigatoria, true, '>=95 sempre revisão humana');
+// Regressão: montar rascunho não apaga redação existente
+assert.equal(combinarRascunho(boa, '', 'anexar'), boa, 'esqueleto vazio preserva');
+assert.equal(combinarRascunho(boa, '   ', 'substituir'), boa, 'vazio nunca substitui');
+assert.ok(combinarRascunho(boa, 'ESQUELETO', 'anexar').startsWith(boa), 'anexar preserva início');
+assert.ok(combinarRascunho(boa, 'ESQUELETO', 'anexar').endsWith('ESQUELETO'));
+assert.equal(combinarRascunho(boa, 'ESQUELETO', 'substituir'), 'ESQUELETO');
+assert.equal(combinarRascunho('', 'ESQUELETO', 'anexar'), 'ESQUELETO');
+assert.equal(combinarRascunho(boa, boa, 'anexar'), boa, 'não duplica');
+const { lerRascunho, rascunhoMaisRecente, serializarRascunho, temConteudo } =
+  await import('../lib/rascunhoRedacao.js');
+const salvo = lerRascunho(serializarRascunho({ texto: boa, campos: { tese: 'x' }, atualizadoEm: 100 }));
+assert.equal(salvo.texto, boa); assert.equal(salvo.campos.tese, 'x');
+assert.equal(lerRascunho(boa).texto, boa, 'formato antigo restaura');
+assert.equal(rascunhoMaisRecente(salvo, { texto: 'novo', campos: {}, atualizadoEm: 200 }).texto, 'novo');
+assert.equal(rascunhoMaisRecente(salvo, { texto: 'velho', campos: {}, atualizadoEm: 50 }).texto, boa);
+assert.equal(temConteudo({ texto: ' ', campos: {} }), false);
+assert.equal(temConteudo({ texto: '', campos: { d1: 'arg' } }), true);
 console.log('test_corretor_redacao: ok');

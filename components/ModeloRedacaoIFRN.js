@@ -5,15 +5,23 @@ import { CHECKLIST_REDACAO_IFRN, ESQUELETO_REDACAO_IFRN, pseudonimoDoTema } from
 
 // Modelo de cursinho (artigo de opinião): checklist + esqueleto preenchível.
 // Só estrutura e padrões — nenhum texto de amostra/cursinho/aluno.
-export default function ModeloRedacaoIFRN({ tema, onMontarTexto }) {
+export default function ModeloRedacaoIFRN({ tema, onMontarTexto, campos: camposExternos, onCamposChange }) {
   const [aberto, setAberto] = useState(false);
   const [marcados, setMarcados] = useState({});
-  const [campos, setCampos] = useState({});
+  const [camposInternos, setCamposInternos] = useState({});
+  const campos = camposExternos ?? camposInternos;
+  const setCampos = onCamposChange || setCamposInternos;
+  const [aviso, setAviso] = useState('');
   if (!/opini/i.test(tema?.genero || '')) return null;
   const pseudonimo = pseudonimoDoTema(tema);
 
   function montar() {
     const c = campos;
+    if (!Object.values(c).some((v) => String(v || '').trim())) {
+      setAviso('Preencha pelo menos um campo do modelo antes de montar — assim nada do editor é apagado.');
+      return;
+    }
+    setAviso('');
     const texto = [
       c.titulo,
       [c.repertorio, c.ponte, c.tese].filter(Boolean).join(' '),
@@ -25,12 +33,12 @@ export default function ModeloRedacaoIFRN({ tema, onMontarTexto }) {
   return (
     <section className="bg-stone-50 border border-stone-200 rounded-xl p-4 text-sm space-y-3">
       <button onClick={() => setAberto(!aberto)} className="font-semibold text-slate-900">
-        {aberto ? 'Ocultar' : 'Ver'} modelo de cursinho: título + 4 parágrafos + assinatura
+        {aberto ? 'Ocultar' : 'Ver'} esqueleto para você preencher: título + 4 parágrafos + assinatura
       </button>
       {aberto && (
         <>
           <p className="text-stone-600">
-            Introdução com repertório, ponte e tese com dois motivos; um argumento por
+            Você preenche cada campo com suas palavras — a IA não escreve a redação por você. Introdução com repertório, ponte e tese com dois motivos; um argumento por
             desenvolvimento com conectivo e análise; conclusão retomando a tese.
             {pseudonimo ? ` Assine só: ${pseudonimo}.` : ''} Meta de treino: 25–30 linhas
             (teto de cursinho, não limite oficial; oficial é mais de 8 linhas autorais).
@@ -48,9 +56,10 @@ export default function ModeloRedacaoIFRN({ tema, onMontarTexto }) {
             ))}
             {onMontarTexto && (
               <button onClick={montar} className="border border-emerald-700 text-emerald-800 rounded-lg px-4 py-2 text-sm font-semibold">
-                Montar rascunho no editor
+                Usar meu esqueleto preenchido no editor
               </button>
             )}
+            {aviso && <p className="text-red-700">{aviso}</p>}
           </div>
           <div>
             <p className="font-semibold text-slate-900 mb-2">Checklist antes de enviar</p>
