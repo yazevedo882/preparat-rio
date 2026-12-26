@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import TextoFormatado from './TextoFormatado';
+import ModeloRedacaoIFRN from './ModeloRedacaoIFRN';
+import { apiFetch } from '../lib/apiFetch';
+import { checagensDeterministicas } from '../lib/corretorRedacao';
 
 // Entrega de redação: digitada (rascunho automático local) ou foto manuscrita
 // (bucket privado redacoes-alunos, pasta do próprio aluno). A entrega entra na
@@ -16,6 +19,8 @@ export default function RedacaoEntrega({ tema, tentativaId = null, simuladoId = 
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
   const [entregue, setEntregue] = useState(null);
+  const [correcao, setCorrecao] = useState(null);
+  const [corrigindo, setCorrigindo] = useState(false);
   const inputFoto = useRef(null);
   const chaveRascunho = `redacao-rascunho-${tema?.instituto || 'IFRN'}-${tema?.ano || 'tema'}-${tentativaId || 'treino'}`;
 
@@ -89,6 +94,14 @@ export default function RedacaoEntrega({ tema, tentativaId = null, simuladoId = 
       });
       if (error) throw error;
       setEntregue(data);
+      if (forma === 'digitada' && texto.trim() && data?.id) {
+        setCorrigindo(true);
+        try {
+          const r = await apiFetch('/api/corrigir-redacao', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ redacao_id: data.id }) });
+          setCorrecao(await r.json());
+        } catch { setCorrecao({ mensagem: 'Correção automática indisponível agora. Fila de revisão humana mantida.' }); }
+        setCorrigindo(false);
+      }
       try { window.localStorage.removeItem(chaveRascunho); } catch {}
       if (onEntregue) onEntregue(data);
     } catch (e) {
@@ -104,7 +117,21 @@ export default function RedacaoEntrega({ tema, tentativaId = null, simuladoId = 
     return (
       <section className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-sm space-y-1">
         <p className="font-semibold text-emerald-900">Redação entregue ({forma === 'foto' ? 'foto' : 'digitada'}).</p>
-        <p className="text-emerald-800">Status: aguardando correção. A nota aparece aqui quando a professora corrigir — nenhuma nota automática é gerada.</p>
+        <p className="text-emerald-800">Status: aguardando revisão humana{corrigindo ? ' · gerando correção assistida por IA...' : ''}.</p>
+        {correcao?.mensagem && <p className="text-emerald-800">{correcao.mensagem}</p>}
+        {correcao?.correcao && (
+          <div className="text-emerald-900 space-y-2 pt-2">
+            <p className="font-semibold">Nota preliminar da IA: {correcao.correcao.notaPreliminar} ± {correcao.correcao.faixaConfianca} — {correcao.correcao.rotulo}</p>
+            {correcao.correcao.criterios.map((c) => (
+              <p key={c.id}><strong>{c.nome}: {c.nota}/{c.maximo}</strong>{c.evidencia ? ` · “${c.evidencia}”` : ''}{c.feedback ? ` · ${c.feedback}` : ''}</p>
+            ))}
+            {correcao.correcao.feedback.noModelo.map((f) => <p key={f}>No modelo: {f}</p>)}
+            {correcao.correcao.feedback.faltou.map((f) => <p key={f}>Faltou: {f}</p>)}
+            {correcao.correcao.feedback.comoFicaria && <p>Como ficaria: {correcao.correcao.feedback.comoFicaria}</p>}
+            {correcao.correcao.alertas.map((a) => <p key={a.codigo + a.mensagem} className="text-red-700">{a.mensagem}</p>)}
+            {correcao.correcao.revisaoHumanaObrigatoria && <p>Este caso vai para revisão humana antes da nota final.</p>}
+          </div>
+        )}
       </section>
     );
   }
@@ -121,6 +148,7 @@ export default function RedacaoEntrega({ tema, tentativaId = null, simuladoId = 
         </p>
       </div>
 
+      <ModeloRedacaoIFRN tema={tema} onMontarTexto={setTexto} />
       <div className="flex gap-2">
         <button onClick={() => setForma('digitada')} className={`px-4 py-2 rounded-lg text-sm border ${forma === 'digitada' ? 'bg-emerald-700 text-white border-emerald-700' : 'border-stone-300'}`}>Digitar no site</button>
         <button onClick={() => setForma('foto')} className={`px-4 py-2 rounded-lg text-sm border ${forma === 'foto' ? 'bg-emerald-700 text-white border-emerald-700' : 'border-stone-300'}`}>Anexar foto</button>
@@ -135,7 +163,7 @@ export default function RedacaoEntrega({ tema, tentativaId = null, simuladoId = 
             placeholder="Escreva sua redação aqui. O rascunho é salvo automaticamente neste aparelho."
             className="w-full border border-stone-300 rounded-xl p-3 text-sm leading-relaxed"
           />
-          <p className="text-xs text-stone-500 mt-1">{linhas} linha(s) · {texto.length} caracteres · rascunho salvo automaticamente</p>
+          <p className="text-xs text-stone-500 mt-1">{linhas} linha(s) digitadas · ~{checagensDeterministicas(texto, tema).linhasEstimadas} linhas manuscritas estimadas · {checagensDeterministicas(texto, tema).palavras} palavras · rascunho salvo automaticamente</p>
         </div>
       ) : (
         <div className="space-y-2">

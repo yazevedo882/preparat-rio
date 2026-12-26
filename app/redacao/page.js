@@ -107,7 +107,7 @@ export default function Redacao() {
             <h2 className="font-semibold text-slate-900">Minhas redações entregues</h2>
             {historico.map((r) => (
               <p key={r.id} className="text-sm border-b border-stone-100 pb-2">
-                {r.instituto} {r.tema_ano} · {r.forma} · {r.status === 'corrigida' ? `nota ${r.nota ?? '—'}` : 'aguardando correção'}
+                {r.instituto} {r.tema_ano} · {r.forma} · {r.status === 'corrigida' ? `nota ${r.nota ?? '—'}` : r.nota_preliminar_ia != null ? `preliminar IA ${r.nota_preliminar_ia} · aguardando revisão humana` : 'aguardando correção'}
                 {r.comentario ? <span className="block text-stone-600 mt-1">Feedback da professora: {r.comentario}</span> : ''}
               </p>
             ))}
