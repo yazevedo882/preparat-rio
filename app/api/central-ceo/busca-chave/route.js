@@ -96,8 +96,12 @@ export async function GET(request) {
       provaCodigo: q.prova_codigo ?? null,
       numeroNaProva: q.numero_na_prova ?? null,
       disciplina: q.disciplina_v1 || q.disciplina || null,
-      assunto: q.assunto_v1 || q.assunto_familia || q.assunto || null,
-      subassunto: q.assunto_original || null,
+      assunto: q.taxonomia_mat_subassunto_codigo
+        ? `${q.taxonomia_mat_assunto_codigo}. ${q.taxonomia_mat_assunto_nome}`
+        : q.assunto_v1 || q.assunto_familia || q.assunto || null,
+      subassunto: q.taxonomia_mat_subassunto_codigo
+        ? `${q.taxonomia_mat_subassunto_codigo} ${q.taxonomia_mat_subassunto_nome} (confiança ${q.taxonomia_mat_confianca})`
+        : q.assunto_original || null,
       dificuldade: q.dificuldade ?? null,
       bnccCodigos: q.bncc_codigos ?? null,
       bnccConfianca: q.bncc_confianca ?? null,
