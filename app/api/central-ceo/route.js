@@ -56,7 +56,10 @@ export async function GET(request) {
     'assunto_familia', 'assunto_v1', 'dificuldade', 'anulada', 'chave_estavel',
     'bncc_codigos', 'bncc_o_que_prova_cobra', 'enunciado',
   ];
-  let leitura = await lerQuestoes([...base, 'bncc_confianca'].join(', '));
+  const taxMat = ['taxonomia_mat_assunto_codigo', 'taxonomia_mat_assunto_nome',
+    'taxonomia_mat_subassunto_codigo', 'taxonomia_mat_subassunto_nome'];
+  let leitura = await lerQuestoes([...base, 'bncc_confianca', ...taxMat].join(', '));
+  if (leitura.error) leitura = await lerQuestoes([...base, ...taxMat].join(', '));
   const confiancaNoBanco = !leitura.error;
   if (leitura.error) leitura = await lerQuestoes(base.join(', '));
   if (leitura.error) return Response.json({ error: 'Falha ao ler o banco de questões.' }, { status: 500 });
