@@ -58,7 +58,9 @@ export async function GET(request) {
   ];
   const taxMat = ['taxonomia_mat_assunto_codigo', 'taxonomia_mat_assunto_nome',
     'taxonomia_mat_subassunto_codigo', 'taxonomia_mat_subassunto_nome'];
-  let leitura = await lerQuestoes([...base, 'bncc_confianca', ...taxMat].join(', '));
+  const familias = ['familia_raciocinio_codigo', 'familia_raciocinio_nome'];
+  let leitura = await lerQuestoes([...base, 'bncc_confianca', ...taxMat, ...familias].join(', '));
+  if (leitura.error) leitura = await lerQuestoes([...base, 'bncc_confianca', ...taxMat].join(', '));
   if (leitura.error) leitura = await lerQuestoes([...base, ...taxMat].join(', '));
   const confiancaNoBanco = !leitura.error;
   if (leitura.error) leitura = await lerQuestoes(base.join(', '));

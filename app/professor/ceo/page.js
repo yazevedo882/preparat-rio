@@ -226,6 +226,7 @@ export default function CentralCeo() {
               {resultadoBusca.subassunto && resultadoBusca.subassunto !== resultadoBusca.assunto && (
                 <p>Subassunto: {resultadoBusca.subassunto}</p>
               )}
+              {resultadoBusca.familia && <p>Família de raciocínio: {resultadoBusca.familia}</p>}
               {resultadoBusca.bnccCodigos && (
                 <p>BNCC: {Array.isArray(resultadoBusca.bnccCodigos) ? resultadoBusca.bnccCodigos.join(', ') : resultadoBusca.bnccCodigos}
                   {resultadoBusca.bnccConfianca ? ` · confiança ${CONFIANCA_ROTULO[resultadoBusca.bnccConfianca] || resultadoBusca.bnccConfianca}` : ''}
@@ -327,6 +328,10 @@ export default function CentralCeo() {
                 : 'Ainda sem dados de resposta neste recorte.'}
               {' '}Tempo por questão e branco: ainda sem dados (não registrados hoje).
             </p>
+            <h3 className="mt-4 text-sm font-semibold text-slate-900">Famílias de raciocínio</h3>
+            {no.familias?.length ? no.familias.map((f) => (
+              <p key={f.valor} className="mt-1 text-xs"><strong>{f.valor}</strong> · {f.total} questões</p>
+            )) : <p className="mt-1 text-xs text-stone-500">Piloto só em Porcentagem (3.3) por enquanto.</p>}
             <h3 className="mt-4 text-sm font-semibold text-slate-900">Raciocínio que se repete</h3>
             {no.raciocinioRepetido.length ? no.raciocinioRepetido.map((r) => (
               <p key={r.valor} className="mt-1 text-xs">{r.valor} <span className="text-stone-400">({r.total})</span></p>

@@ -102,6 +102,9 @@ export async function GET(request) {
       subassunto: q.taxonomia_mat_subassunto_codigo
         ? `${q.taxonomia_mat_subassunto_codigo} ${q.taxonomia_mat_subassunto_nome} (confiança ${q.taxonomia_mat_confianca})`
         : q.assunto_original || null,
+      familia: q.familia_raciocinio_codigo
+        ? `${q.familia_raciocinio_codigo} · ${q.familia_raciocinio_nome} (confiança ${q.familia_raciocinio_confianca}) — ${q.familia_raciocinio_passo || ''}`
+        : null,
       dificuldade: q.dificuldade ?? null,
       bnccCodigos: q.bncc_codigos ?? null,
       bnccConfianca: q.bncc_confianca ?? null,
