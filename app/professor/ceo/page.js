@@ -331,7 +331,7 @@ export default function CentralCeo() {
             <h3 className="mt-4 text-sm font-semibold text-slate-900">Famílias de raciocínio</h3>
             {no.familias?.length ? no.familias.map((f) => (
               <p key={f.valor} className="mt-1 text-xs"><strong>{f.valor}</strong> · {f.total} questões</p>
-            )) : <p className="mt-1 text-xs text-stone-500">Piloto só em Porcentagem (3.3) por enquanto.</p>}
+            )) : <p className="mt-1 text-xs text-stone-500">Famílias em Porcentagem (3.3) e Área e perímetro (4.3) por enquanto.</p>}
             <h3 className="mt-4 text-sm font-semibold text-slate-900">Raciocínio que se repete</h3>
             {no.raciocinioRepetido.length ? no.raciocinioRepetido.map((r) => (
               <p key={r.valor} className="mt-1 text-xs">{r.valor} <span className="text-stone-400">({r.total})</span></p>
