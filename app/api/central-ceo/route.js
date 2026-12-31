@@ -92,6 +92,9 @@ export async function GET(request) {
         : null,
     },
     arvore: agregarCentralCeo(questoes, desempenhoDisponivel ? desempenho : undefined),
+    // Mesmo banco somando todos os IFs: Todos > disciplina > assunto >
+    // subassunto > família, sem exigir instituto para chegar em 3.3/4.3.
+    arvorePorDisciplina: agregarCentralCeo(questoes, desempenhoDisponivel ? desempenho : undefined, 'disciplina'),
     pendencias: listarPendencias(questoes),
   });
 }
