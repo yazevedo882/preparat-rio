@@ -79,4 +79,72 @@ const pendBaixa = listarPendencias([
 assert.equal(pendBaixa.total, 1);
 assert.equal(pendBaixa.itens[0].nome, 'X');
 
+// --- Famílias por disciplina somando todos os IFs (print 31/12) ---
+// Distribuição real escrita: Porcentagem 158 em 7 famílias + 12 fila;
+// Área/perímetro 95 em AP1-AP8 + 71 fila, espalhadas por institutos.
+const distrib = [
+  // [assuntoCod, assuntoNome, subCod, subNome, familiaCod, familiaNome, qtd]
+  ['3', 'Proporcionalidade', '3.3', 'Porcentagem', '1', 'Porcentagem de um total', 39],
+  ['3', 'Proporcionalidade', '3.3', 'Porcentagem', '6', 'Voltar ao valor original', 30],
+  ['3', 'Proporcionalidade', '3.3', 'Porcentagem', '4', 'Porcentagem do que restou / duas bases', 29],
+  ['3', 'Proporcionalidade', '3.3', 'Porcentagem', '2', 'Desconto/aumento com fator', 21],
+  ['3', 'Proporcionalidade', '3.3', 'Porcentagem', '5', 'Acréscimos/descontos sucessivos', 19],
+  ['3', 'Proporcionalidade', '3.3', 'Porcentagem', '3', 'Comparação de opções/bases', 16],
+  ['3', 'Proporcionalidade', '3.3', 'Porcentagem', '7', 'Mistura', 4],
+  ['3', 'Proporcionalidade', '3.3', 'Porcentagem', null, null, 12],
+  ['4', 'Geometria plana', '4.3', 'Área e perímetro', 'AP1', 'Perímetro × área', 4],
+  ['4', 'Geometria plana', '4.3', 'Área e perímetro', 'AP2', 'Retângulo e quadrado', 17],
+  ['4', 'Geometria plana', '4.3', 'Área e perímetro', 'AP3', 'Triângulo e altura', 20],
+  ['4', 'Geometria plana', '4.3', 'Área e perímetro', 'AP4', 'Círculo e circunferência', 9],
+  ['4', 'Geometria plana', '4.3', 'Área e perímetro', 'AP5', 'Figura composta', 9],
+  ['4', 'Geometria plana', '4.3', 'Área e perímetro', 'AP6', 'Área sombreada/diferença', 11],
+  ['4', 'Geometria plana', '4.3', 'Área e perímetro', 'AP7', 'Escala e conversão de unidade de área', 7],
+  ['4', 'Geometria plana', '4.3', 'Área e perímetro', 'AP8', 'Cercar, pintar, plantar no contexto', 18],
+  ['4', 'Geometria plana', '4.3', 'Área e perímetro', null, null, 71],
+];
+const institutos = ['IFBA', 'IFPE', 'IFRN', 'IFSP'];
+const questoesFam = [];
+let seq = 0;
+for (const [aCod, aNome, sCod, sNome, fCod, fNome, qtd] of distrib) {
+  for (let i = 0; i < qtd; i += 1) {
+    seq += 1;
+    questoesFam.push({
+      id: seq, instituto: institutos[seq % institutos.length], disciplina: 'Matemática',
+      taxonomia_mat_assunto_codigo: aCod, taxonomia_mat_assunto_nome: aNome,
+      taxonomia_mat_subassunto_codigo: sCod, taxonomia_mat_subassunto_nome: sNome,
+      familia_raciocinio_codigo: fCod, familia_raciocinio_nome: fNome,
+      chave_estavel: `Q${seq}`, enunciado: 'x',
+    });
+  }
+}
+const porDisciplina = agregarCentralCeo(questoesFam, undefined, 'disciplina');
+assert.equal(porDisciplina.total, 336);
+const matematica = porDisciplina.filhos.find((f) => f.nome === 'Matemática');
+assert.ok(matematica, 'Todos os IFs > Matemática sem escolher instituto');
+assert.equal(matematica.total, 336);
+assert.equal(matematica.familias.length, 15, 'ranking completo, sem corte em 12');
+assert.equal(matematica.familiasFila, 83);
+const subDe = (assuntoNome, subNome) =>
+  matematica.filhos.find((f) => f.nome === assuntoNome).filhos.find((f) => f.nome === subNome);
+const pct = subDe('3. Proporcionalidade', '3.3 Porcentagem');
+assert.equal(pct.total, 170);
+assert.equal(pct.familias.length, 7);
+assert.equal(pct.familias.reduce((s, f) => s + f.total, 0), 158);
+assert.equal(pct.familiasFila, 12);
+assert.equal(pct.filhos.reduce((s, f) => s + f.total, 0), 170);
+assert.ok(pct.filhos.some((f) => f.nome === 'Sem família (fila)' && f.total === 12));
+const area = subDe('4. Geometria plana', '4.3 Área e perímetro');
+assert.equal(area.total, 166);
+assert.equal(area.familias.length, 8, 'AP1-AP8 completas no recorte 4.3');
+assert.equal(area.familias.reduce((s, f) => s + f.total, 0), 95);
+assert.equal(area.familiasFila, 71);
+assert.ok(area.familias.some((f) => f.valor.startsWith('AP1')), 'AP1 não some do ranking');
+assert.ok(area.familias.some((f) => f.valor.startsWith('AP5')), 'AP5 não some do ranking');
+assert.ok(area.filhos.some((f) => f.nome === 'Sem família (fila)' && f.total === 71));
+// Visão por instituto continua existindo e somando o mesmo total.
+const porInstituto = agregarCentralCeo(questoesFam, undefined);
+assert.equal(porInstituto.total, 336);
+assert.equal(porInstituto.filhos.length, 4);
+assert.equal(porInstituto.familias.length, 15);
+
 console.log('test_central_ceo ok');
