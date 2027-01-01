@@ -83,6 +83,9 @@ export default function CentralCeo() {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState('');
   const [caminho, setCaminho] = useState([]);
+  // Padrão por disciplina somando todos os IFs: Todos > Matemática >
+  // assunto > 3.3/4.3 > famílias completas, sem escolher instituto antes.
+  const [visao, setVisao] = useState('disciplina');
   const [busca, setBusca] = useState('');
   const [aberta, setAberta] = useState('');
   const [chaveBusca, setChaveBusca] = useState('');
@@ -120,10 +123,12 @@ export default function CentralCeo() {
   }, []);
 
   const no = useMemo(() => {
-    let atual = dados?.arvore;
+    let atual = visao === 'disciplina' ? (dados?.arvorePorDisciplina || dados?.arvore) : dados?.arvore;
     for (const nome of caminho) atual = atual?.filhos.find((f) => f.nome === nome) || atual;
     return atual;
-  }, [dados, caminho]);
+  }, [dados, caminho, visao]);
+
+  const trocarVisao = (nova) => { setVisao(nova); ir([]); };
 
   if (erro) return <main className="p-6 text-sm text-rose-700">{erro}</main>;
   if (!dados || !no) return <main className="p-6 text-sm text-stone-500">Carregando o banco de questões…</main>;
@@ -226,6 +231,7 @@ export default function CentralCeo() {
               {resultadoBusca.subassunto && resultadoBusca.subassunto !== resultadoBusca.assunto && (
                 <p>Subassunto: {resultadoBusca.subassunto}</p>
               )}
+              {resultadoBusca.familia && <p>Família de raciocínio: {resultadoBusca.familia}</p>}
               {resultadoBusca.bnccCodigos && (
                 <p>BNCC: {Array.isArray(resultadoBusca.bnccCodigos) ? resultadoBusca.bnccCodigos.join(', ') : resultadoBusca.bnccCodigos}
                   {resultadoBusca.bnccConfianca ? ` · confiança ${CONFIANCA_ROTULO[resultadoBusca.bnccConfianca] || resultadoBusca.bnccConfianca}` : ''}
@@ -265,7 +271,18 @@ export default function CentralCeo() {
         )}
       </section>
 
-      <nav className="mt-4 flex flex-wrap gap-1 text-xs" aria-label="Caminho">
+      <div className="mt-4 flex flex-wrap gap-1 text-xs" role="group" aria-label="Visão da Central CEO">
+        <button onClick={() => trocarVisao('disciplina')} aria-pressed={visao === 'disciplina'}
+          className={`min-h-9 rounded-full px-3 py-1.5 font-semibold ${visao === 'disciplina' ? 'bg-slate-900 text-white' : 'bg-stone-100 text-stone-600'}`}>
+          Por disciplina (todos os IFs)
+        </button>
+        <button onClick={() => trocarVisao('instituto')} aria-pressed={visao === 'instituto'}
+          className={`min-h-9 rounded-full px-3 py-1.5 font-semibold ${visao === 'instituto' ? 'bg-slate-900 text-white' : 'bg-stone-100 text-stone-600'}`}>
+          Por instituto
+        </button>
+      </div>
+
+      <nav className="mt-2 flex flex-wrap gap-1 text-xs" aria-label="Caminho">
         <button onClick={() => ir([])} className="rounded-full bg-emerald-700 px-3 py-1.5 font-semibold text-white">Todos os IFs</button>
         {caminho.map((nome, i) => (
           <button key={i} onClick={() => ir(caminho.slice(0, i + 1))}
@@ -327,6 +344,13 @@ export default function CentralCeo() {
                 : 'Ainda sem dados de resposta neste recorte.'}
               {' '}Tempo por questão e branco: ainda sem dados (não registrados hoje).
             </p>
+            <h3 className="mt-4 text-sm font-semibold text-slate-900">Famílias de raciocínio neste recorte</h3>
+            {no.familias?.length ? no.familias.map((f) => (
+              <p key={f.valor} className="mt-1 text-xs"><strong>{f.valor}</strong> · {f.total} questões</p>
+            )) : <p className="mt-1 text-xs text-stone-500">Nenhuma família neste recorte ainda. Hoje há famílias em Porcentagem (3.3) e Área e perímetro (4.3): Todos os IFs → Matemática → assunto → subassunto.</p>}
+            {no.familiasFila > 0 && (
+              <p className="mt-1 text-xs text-stone-500"><strong>Sem família (fila)</strong> · {no.familiasFila} questões</p>
+            )}
             <h3 className="mt-4 text-sm font-semibold text-slate-900">Raciocínio que se repete</h3>
             {no.raciocinioRepetido.length ? no.raciocinioRepetido.map((r) => (
               <p key={r.valor} className="mt-1 text-xs">{r.valor} <span className="text-stone-400">({r.total})</span></p>

@@ -58,7 +58,9 @@ export async function GET(request) {
   ];
   const taxMat = ['taxonomia_mat_assunto_codigo', 'taxonomia_mat_assunto_nome',
     'taxonomia_mat_subassunto_codigo', 'taxonomia_mat_subassunto_nome'];
-  let leitura = await lerQuestoes([...base, 'bncc_confianca', ...taxMat].join(', '));
+  const familias = ['familia_raciocinio_codigo', 'familia_raciocinio_nome'];
+  let leitura = await lerQuestoes([...base, 'bncc_confianca', ...taxMat, ...familias].join(', '));
+  if (leitura.error) leitura = await lerQuestoes([...base, 'bncc_confianca', ...taxMat].join(', '));
   if (leitura.error) leitura = await lerQuestoes([...base, ...taxMat].join(', '));
   const confiancaNoBanco = !leitura.error;
   if (leitura.error) leitura = await lerQuestoes(base.join(', '));
@@ -90,6 +92,9 @@ export async function GET(request) {
         : null,
     },
     arvore: agregarCentralCeo(questoes, desempenhoDisponivel ? desempenho : undefined),
+    // Mesmo banco somando todos os IFs: Todos > disciplina > assunto >
+    // subassunto > família, sem exigir instituto para chegar em 3.3/4.3.
+    arvorePorDisciplina: agregarCentralCeo(questoes, desempenhoDisponivel ? desempenho : undefined, 'disciplina'),
     pendencias: listarPendencias(questoes),
   });
 }
